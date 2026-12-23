@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getUniverseReports, reportToScreenerRow } from "@/lib/services/stock-service";
+import { coveredReports, visibleErrors } from "@/lib/services/coverage";
 import { getProviders } from "@/lib/providers";
 import { StockTable, type DiscoveryRow } from "@/components/stock/stock-table";
 import { Card, CardHeader, DemoBanner, Disclaimer, ErrorState, PageHeader, Skeleton } from "@/components/ui/primitives";
@@ -38,7 +39,7 @@ export default function DiscoverPage() {
 
 async function Content() {
   await connection();
-  const reports = await getUniverseReports();
+  const reports = coveredReports(await getUniverseReports());
   const rows: DiscoveryRow[] = reports
     .filter((r) => !r.notFound)
     .map((r) => ({
@@ -48,7 +49,7 @@ async function Content() {
       coverage: r.score.coverage,
       missing: r.score.categories.filter((c) => c.score == null).map((c) => c.label),
     }));
-  const errors = [...new Set(reports.flatMap((r) => [r.quote.error, r.metrics.error].filter(Boolean)))] as string[];
+  const errors = visibleErrors(reports.flatMap((r) => [r.quote, r.metrics, r.candles]));
   return (
     <div className="space-y-3">
       {getProviders().mode === "demo" ? <DemoBanner /> : null}

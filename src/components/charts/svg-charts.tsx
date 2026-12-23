@@ -23,8 +23,9 @@ export interface BarDatum {
   value: number | null;
 }
 
+/** Periods without a value are left out; a chart without values renders nothing. */
 export function BarChart({
-  data,
+  data: all,
   format,
   height = 140,
   title,
@@ -34,8 +35,9 @@ export function BarChart({
   height?: number;
   title: string;
 }) {
-  const vals = data.map((d) => d.value).filter((v): v is number => v != null);
-  if (!vals.length) return <p className="text-xs text-muted">אין נתונים עבור {title}.</p>;
+  const data = all.filter((d): d is BarDatum & { value: number } => d.value != null);
+  const vals = data.map((d) => d.value);
+  if (!vals.length) return null;
   const max = Math.max(0, ...vals);
   const min = Math.min(0, ...vals);
   const range = max - min || 1;
@@ -47,7 +49,6 @@ export function BarChart({
       <svg viewBox={`0 0 100 ${height + 18}`} preserveAspectRatio="none" className="h-44 w-full" role="img" aria-label={title}>
         <line x1={0} x2={100} y1={zeroY} y2={zeroY} className="stroke-border" strokeWidth={0.3} />
         {data.map((d, i) => {
-          if (d.value == null) return null;
           const h = (Math.abs(d.value) / range) * height;
           const y = d.value >= 0 ? zeroY - h : zeroY;
           return (
@@ -60,9 +61,9 @@ export function BarChart({
       </svg>
       <div className="flex text-[10px] text-muted">
         {data.map((d) => (
-          <div key={d.label} className="tabular truncate text-center" style={{ width: `${w}%` }} title={d.value != null ? format(d.value) : "לא זמין"}>
+          <div key={d.label} className="tabular truncate text-center" style={{ width: `${w}%` }} title={format(d.value)}>
             {d.label}
-            <div className="text-text">{d.value != null ? format(d.value) : "לא זמין"}</div>
+            <div className="text-text">{format(d.value)}</div>
           </div>
         ))}
       </div>

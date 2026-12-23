@@ -10,6 +10,8 @@ interface Data {
   lists: { id: string; name: string; items: { id: string; symbol: string; addedAt: string }[] }[];
   quotes: Record<string, Quote | null>;
   quoteError: string | null;
+  /** Symbols whose price history is in the provider plan. */
+  chartable: string[];
 }
 
 async function call(url: string, method: string, body?: unknown) {
@@ -101,7 +103,9 @@ export function WatchlistManager({ data }: { data: Data }) {
                         <td className="py-1.5 text-end"><Change value={q?.changePercent} /></td>
                         <td className="py-1.5"><DataFreshness meta={q?.meta} /></td>
                         <td className="py-1.5 text-end">
-                          <Link href={`/technical?symbol=${encodeURIComponent(i.symbol)}`} className="me-3 text-xs text-accent hover:underline">גרף</Link>
+                          {data.chartable.includes(i.symbol) ? (
+                            <Link href={`/technical?symbol=${encodeURIComponent(i.symbol)}`} className="me-3 text-xs text-accent hover:underline">גרף</Link>
+                          ) : null}
                           <button type="button" className="text-xs text-down hover:underline" disabled={busy} onClick={() => run(() => call(`/api/watchlist/items?watchlistId=${l.id}&symbol=${encodeURIComponent(i.symbol)}`, "DELETE"))}>
                             הסרה
                           </button>

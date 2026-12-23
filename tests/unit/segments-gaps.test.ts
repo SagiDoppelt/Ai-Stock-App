@@ -34,15 +34,13 @@ describe("segmentRows", () => {
 });
 
 describe("missingDataReasons", () => {
-  const ok = { data: {}, error: null };
-  const no = (error: string) => ({ data: null, error });
   const reports = [
-    { symbol: "AAPL", metrics: ok, estimates: ok },
-    { symbol: "AVGO", metrics: ok, estimates: no("plan") },
-    { symbol: "CAT", metrics: no("busy"), estimates: no("plan") },
+    { symbol: "AAPL", metricsError: null, estimatesError: null },
+    { symbol: "AVGO", metricsError: null, estimatesError: "quota" },
+    { symbol: "CAT", metricsError: "busy", estimatesError: "quota" },
   ];
   it("groups stocks by reason, and ignores forecasts when the basis is reported growth", () => {
-    expect(missingDataReasons(reports, "forward").map((g) => [g.reason, g.symbols])).toEqual([["plan", ["AVGO", "CAT"]], ["busy", ["CAT"]]]);
+    expect(missingDataReasons(reports, "forward").map((g) => [g.reason, g.symbols])).toEqual([["quota", ["AVGO", "CAT"]], ["busy", ["CAT"]]]);
     expect(missingDataReasons(reports, "ttm").map((g) => g.symbols)).toEqual([["CAT"]]);
   });
 });

@@ -173,20 +173,34 @@ async function takeMinute(): Promise<void> {
 const REFUSED_MS = 7 * 86400_000;
 export const isBudgeted = (provider: string) => provider === "fmp" || provider === "finnhub";
 
+/** A refusal applies to the data itself, not to one date range, so it is not asked again every day. */
+function refusalKey(provider: string, url: string): string {
+  const u = new URL(url);
+  u.searchParams.delete("from");
+  u.searchParams.delete("to");
+  return `${provider}:plan:${hash(provider, u.toString())}`;
+}
+const hash = (provider: string, url: string) => createHash("sha256").update(`${url}|${provider === "fmp" ? env.fmpDailyLimit : ""}`).digest("hex");
+
+/** True when the plan is already known not to include `url`. Never calls the provider. */
+export async function isRefused(provider: string, url: string): Promise<boolean> {
+  return (await store.read(refusalKey(provider, url))) != null;
+}
+
 /** Serves `url` from cache, or counts one call against the provider's limit and runs `load`. */
 export async function withBudget<T>(provider: string, url: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
   // The URL contains the API key, so only its hash is stored. The FMP limit is part of the key:
   // raising it after a plan upgrade also drops remembered "not in your plan" answers.
-  const key = `${provider}:${createHash("sha256").update(`${url}|${provider === "fmp" ? env.fmpDailyLimit : ""}`).digest("hex")}`;
+  const key = `${provider}:${hash(provider, url)}`;
   const running = inFlight.get(key);
   if (running) return running as Promise<T>;
   const task = (async () => {
     const refused = () => new ProviderError(`התוכנית הנוכחית ב-${provider === "fmp" ? "FMP" : "Finnhub"} לא כוללת את הנתונים האלה.`, "plan_limit", provider);
     const hit = await store.read(key);
-    if (hit) {
-      if ("refused" in hit) throw refused();
-      return hit.value as T;
-    }
+    if (hit && "value" in hit) return hit.value as T;
+    const remember = () => store.write(refusalKey(provider, url), provider, { refused: true }, new Date(Date.now() + REFUSED_MS));
+    if (hit) await remember(); // saved by an older version, under the full URL
+    if (hit || (await isRefused(provider, url))) throw refused();
     await (provider === "fmp" ? takeDaily() : takeMinute());
     try {
       const value = await load();
@@ -194,7 +208,7 @@ export async function withBudget<T>(provider: string, url: string, ttlSeconds: n
       return value;
     } catch (e) {
       if (e instanceof ProviderError && e.kind === "plan_limit") {
-        await store.write(key, provider, { refused: true }, new Date(Date.now() + REFUSED_MS));
+        await remember();
         throw refused();
       }
       throw e;

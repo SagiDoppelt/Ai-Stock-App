@@ -11,7 +11,9 @@ export async function getWatchlistsWithQuotes(userId: string) {
   const lists = await repo.listWatchlists(db, userId);
   const symbols = [...new Set(lists.flatMap((l) => l.items.map((i) => i.symbol)))];
   const quotes = symbols.length ? await safe(() => getProviders().market.getQuotes(symbols), {} as Record<string, Quote | null>) : { data: {}, error: null };
-  return { lists, quotes: quotes.data as Record<string, Quote | null>, quoteError: quotes.error };
+  const market = getProviders().market;
+  const chartable = (await Promise.all(symbols.map(async (s) => ((await market.historyInPlan(s)) ? s : null)))).filter((s): s is string => s != null);
+  return { lists, quotes: quotes.data as Record<string, Quote | null>, quoteError: quotes.error, chartable };
 }
 
 export interface PortfolioView {

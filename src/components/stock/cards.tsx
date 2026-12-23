@@ -172,19 +172,18 @@ export function ResearchConclusionCard({ score }: { score: ResearchScore }) {
         ))}
       </ul>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {score.categories.map((c) => (
+        {score.categories.filter((c) => c.score != null).map((c) => (
           <div key={c.id} className="rounded-lg border border-border p-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium">
                 {c.label} <span className="text-muted">({Math.round(c.weight * 100)}%)</span>
               </span>
-              <span className="tabular font-semibold">{c.score ?? "לא זמין"}</span>
+              <span className="tabular font-semibold">{c.score}</span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded bg-surface-2" aria-hidden>
               <div className={cx("h-full rounded", (c.score ?? 0) >= 60 ? "bg-up" : (c.score ?? 0) >= 35 ? "bg-warn" : "bg-down")} style={{ width: `${c.score ?? 0}%` }} />
             </div>
             <p className="mt-1 text-[11px] text-muted">{c.formula}</p>
-            {c.inputsMissing.length ? <p className="mt-0.5 text-[11px] text-warn">חסר: {c.inputsMissing.join(", ")}</p> : null}
           </div>
         ))}
       </div>
@@ -225,9 +224,7 @@ export function AnalystRatingCard({ c, price }: { c: AnalystConsensus | null; pr
             {price ? ` · ${fmtPct((c.targetMean - price) / price, 1, true)} מול המחיר הנוכחי` : ""}
           </span>
         </p>
-      ) : (
-        <p className="mt-2 text-xs text-muted">אין מחיר יעד ממוצע זמין.</p>
-      )}
+      ) : null}
       <DataFreshness meta={c.meta} className="mt-2" />
     </div>
   );

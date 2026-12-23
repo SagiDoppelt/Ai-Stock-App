@@ -103,6 +103,10 @@ export class DemoProvider implements MarketDataProvider, FundamentalsProvider, N
     return all.filter((x) => x.date >= from);
   }
 
+  async historyInPlan(): Promise<boolean> {
+    return true;
+  }
+
   async getProfile(symbol: string): Promise<CompanyProfile | null> {
     const c = findDemoCompany(symbol);
     if (!c) return null;

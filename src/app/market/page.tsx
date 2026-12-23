@@ -5,6 +5,7 @@ import { getIndices, getMarketNews, getOpportunities, getUpcomingEarnings, secto
 import { getSessionUser } from "@/lib/auth";
 import { getPortfolioView, getWatchlistsWithQuotes } from "@/lib/services/user-service";
 import { getProviders } from "@/lib/providers";
+import { coveredReports } from "@/lib/services/coverage";
 import { reportToScreenerRow } from "@/lib/services/stock-service";
 import { MarketIndexCard, NewsCard, OpportunityCard } from "@/components/stock/cards";
 import { Badge, ButtonLink, Card, CardHeader, Change, DemoBanner, Disclaimer, EmptyState, ErrorState, LoadingCards, PageHeader, Skeleton, Stat } from "@/components/ui/primitives";
@@ -58,7 +59,7 @@ async function MarketOverview() {
   await connection();
   const ix = await getIndices();
   if (ix.error) return <ErrorState title="נתוני המדדים לא זמינים" message={ix.error} />;
-  if (!ix.data.length) return <EmptyState title="אין נתוני מדדים" description="ספק הנתונים לא החזיר ציטוטים של מדדים." />;
+  if (!ix.data.length) return null;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="סקירת שוק">
       {ix.data.map((q) => (
@@ -87,9 +88,10 @@ async function MarketBrief() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">מה קרה</h3>
             {ix.data.length ? (
-              <p className="text-sm">
+              <>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">מה קרה</h3>
+              <p className="mb-3 text-sm">
                 {up} מתוך {ix.data.length} המדדים המרכזיים בעלייה.{" "}
                 {ix.data.map((i, k) => (
                   <span key={i.symbol}>
@@ -99,11 +101,11 @@ async function MarketBrief() {
                 ))}
                 .
               </p>
-            ) : (
-              <p className="text-sm text-muted">נתוני המדדים לא זמינים.</p>
-            )}
-            <h3 className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-muted">סקטורים בולטים (מניות במעקב)</h3>
+              </>
+            ) : null}
             {sectors.length ? (
+              <>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">סקטורים בולטים (מניות במעקב)</h3>
               <ul className="space-y-0.5 text-sm">
                 {[...sectors.slice(0, 2), ...sectors.slice(-2)]
                   .filter((s, i, a) => a.findIndex((x) => x.sector === s.sector) === i)
@@ -114,9 +116,8 @@ async function MarketBrief() {
                     </li>
                   ))}
               </ul>
-            ) : (
-              <p className="text-sm text-muted">אין נתוני סקטורים.</p>
-            )}
+              </>
+            ) : null}
           </div>
           <div>
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">אירועים משמעותיים</h3>
@@ -149,7 +150,7 @@ async function MarketBrief() {
 async function StocksToResearch() {
   await connection();
   const { scan, reports } = await getOpportunities();
-  const ranked = reports
+  const ranked = coveredReports(reports)
     .filter((r) => r.score.overall != null)
     .sort((a, b) => (b.score.overall ?? 0) - (a.score.overall ?? 0))
     .slice(0, 6);

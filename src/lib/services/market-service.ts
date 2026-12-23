@@ -2,6 +2,7 @@ import "server-only";
 import { getProviders } from "@/lib/providers";
 import type { IndexQuote, NewsItem, EarningsEvent } from "@/lib/types/market";
 import { safe, memoize, type Loaded } from "./result";
+import { visibleErrors } from "./coverage";
 import { getUniverseReports, reportToDataset, type StockReport } from "./stock-service";
 import { scanOpportunities, type OpportunityScan } from "@/lib/opportunities/engine";
 import { isoDate } from "@/lib/providers/http";
@@ -36,9 +37,7 @@ export interface OpportunityResult {
 export async function getOpportunities(): Promise<OpportunityResult> {
   const [reports, news] = await Promise.all([getUniverseReports(), getMarketNews()]);
   const scan = scanOpportunities(reports.map(reportToDataset), news.data);
-  const dataErrors = [
-    ...new Set(reports.flatMap((r) => [r.candles.error, r.annual.error, r.earnings.error].filter((e): e is string => Boolean(e)))),
-  ];
+  const dataErrors = visibleErrors(reports.flatMap((r) => [r.candles, r.annual, r.earnings]));
   return { scan, reports, newsError: news.error, dataErrors };
 }
 

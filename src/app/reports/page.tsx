@@ -93,7 +93,7 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
         {report.aiNarrative ? <SafeMarkdown text={report.aiNarrative} /> : <p className="text-xs text-muted">אין סיכום AI: לא הוגדר מפתח לספק AI כשהדוח נוצר. כל החלקים שלמטה עדיין מלאים.</p>}
       </Card>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
+        {c.indices.length ? <Card>
           <CardHeader title="מדדים" />
           <ul className="space-y-1 text-sm">
             {c.indices.map((i) => (
@@ -103,23 +103,23 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
               </li>
             ))}
           </ul>
-        </Card>
-        <Card>
+        </Card> : null}
+        {c.sectors.length ? <Card>
           <CardHeader title="סקטורים (מניות במעקב)" />
           <ul className="space-y-1 text-sm">
             {c.sectors.map((s) => (
               <li key={s.sector} className="flex justify-between"><span>{sectorLabel(s.sector)} <span className="text-xs text-muted">({s.count})</span></span><Change value={s.avgChange} /></li>
             ))}
           </ul>
-        </Card>
-        <Card>
+        </Card> : null}
+        {c.movers.length ? <Card>
           <CardHeader title="תנועות בולטות" />
           <ul className="space-y-1 text-sm">
             {c.movers.map((m) => (
               <li key={m.symbol} className="flex justify-between"><Link href={`/stocks/${encodeURIComponent(m.symbol)}`} className="font-mono hover:text-accent">{m.symbol}</Link><Change value={m.changePercent} /></li>
             ))}
           </ul>
-        </Card>
+        </Card> : null}
         <Card>
           <CardHeader title="דוחות כספיים ומה לעקוב אחריו" />
           <ul className="list-disc space-y-1 ps-4 text-sm">
@@ -127,7 +127,7 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
           </ul>
         </Card>
       </div>
-      <Card>
+      {c.headlines.length ? <Card>
         <CardHeader title="כותרות מרכזיות" />
         <ul className="space-y-2 text-sm">
           {c.headlines.map((h) => (
@@ -137,15 +137,15 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
             </li>
           ))}
         </ul>
-      </Card>
-      <Card>
+      </Card> : null}
+      {c.opportunities.length ? <Card>
         <CardHeader title="אותות הזדמנות בזמן הדוח" />
         <ul className="space-y-1 text-sm">
           {c.opportunities.map((o) => (
             <li key={o.title} className="flex justify-between gap-3"><span>{o.title}</span><span className="tabular text-xs text-muted">{o.strength}/100</span></li>
           ))}
         </ul>
-      </Card>
+      </Card> : null}
     </div>
   );
 }

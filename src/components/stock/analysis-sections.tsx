@@ -1,9 +1,12 @@
 /**
  * Reusable analysis sections used by the Stock Details, Fundamental and
  * Technical pages. All take a StockReport (computed server-side).
+ * Data that is not in the provider plan, or that the company does not report,
+ * is left out; a section with nothing to show renders nothing.
  */
 import type { StockReport } from "@/lib/services/stock-service";
-import { Badge, Card, CardHeader, DataFreshness, EmptyState, ErrorState, Stat, cx } from "@/components/ui/primitives";
+import { visibleError } from "@/lib/services/coverage";
+import { Badge, Card, CardHeader, DataFreshness, ErrorState, Stat, cx } from "@/components/ui/primitives";
 import { BarChart, LineChart } from "@/components/charts/svg-charts";
 import { PriceChart } from "@/components/charts/price-chart";
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtPct } from "@/lib/format";
@@ -20,15 +23,17 @@ const PRESSURE_LABELS: Record<string, string> = {
   unavailable: "לא זמין",
 };
 
-const NOT_FROM_PROVIDER = "לא זמין: ספק הנתונים לא מחזיר את הערך הזה עבור החברה.";
 const NEEDS_HISTORY = "החישוב כאן מבוסס על היסטוריית מחירים יומית.";
 
-/** A stat that explains itself when the value is missing. */
-function MetricStat({ label, value, text, hint, missing }: { label: string; value: number | null | undefined; text: string; hint?: string; missing: string }) {
-  return <Stat label={label} value={text} hint={value == null ? missing : hint} />;
+/** False when there is no price history and no temporary error to report. */
+export const hasPriceHistory = (r: StockReport) => r.candles.data.length > 0 || visibleError(r.candles) != null;
+
+function MetricStat({ label, value, text, hint }: { label: string; value: number | null | undefined; text: string; hint?: string }) {
+  return value == null ? null : <Stat label={label} value={text} hint={hint} />;
 }
 
 export function PriceSection({ r }: { r: StockReport }) {
+  if (!hasPriceHistory(r)) return null;
   return (
     <Card>
       <CardHeader title="גרף מחיר" subtitle="נרות יומיים עם ממוצעים נעים 50/200 ונפח מסחר." action={<DataFreshness meta={r.quote.data?.meta} />} />
@@ -39,20 +44,22 @@ export function PriceSection({ r }: { r: StockReport }) {
 
 export function KeyMetricsSection({ r }: { r: StockReport }) {
   const m = r.metrics.data;
-  const missing = r.metrics.error ?? NOT_FROM_PROVIDER;
+  const error = visibleError(r.metrics);
+  const values = [r.profile.data?.marketCap, m?.forwardPE, m?.trailingPE, m?.debtToEquity, m?.operatingMargin, m?.revenueGrowthTTM, m?.epsGrowthTTM, m?.beta];
+  if (!error && values.every((v) => v == null)) return null;
   return (
     <Card>
       <CardHeader title="נתונים פיננסיים מרכזיים" subtitle="TTM = שנים-עשר החודשים האחרונים. ערכים עתידיים מבוססים על הערכות קונצנזוס של אנליסטים." action={<DataFreshness meta={m?.meta} />} />
-      {r.metrics.error ? <ErrorState message={r.metrics.error} /> : null}
+      {error ? <ErrorState message={error} /> : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        <MetricStat label="שווי שוק" value={r.profile.data?.marketCap} text={fmtCompact(r.profile.data?.marketCap)} missing={r.profile.error ?? NOT_FROM_PROVIDER} />
-        <MetricStat label="מכפיל רווח עתידי" value={m?.forwardPE} text={fmtNumber(m?.forwardPE, 1)} hint="מחיר ÷ תחזית הרווח למניה" missing={missing} />
-        <MetricStat label="מכפיל רווח היסטורי" value={m?.trailingPE} text={fmtNumber(m?.trailingPE, 1)} missing={missing} />
-        <MetricStat label="חוב / הון" value={m?.debtToEquity} text={fmtNumber(m?.debtToEquity)} missing={missing} />
-        <MetricStat label="מרווח תפעולי" value={m?.operatingMargin} text={fmtPct(m?.operatingMargin)} missing={missing} />
-        <MetricStat label="צמיחת הכנסות (TTM)" value={m?.revenueGrowthTTM} text={fmtPct(m?.revenueGrowthTTM)} missing={missing} />
-        <MetricStat label="צמיחת EPS‏ (TTM)" value={m?.epsGrowthTTM} text={fmtPct(m?.epsGrowthTTM)} missing={missing} />
-        <MetricStat label="בטא" value={m?.beta} text={fmtNumber(m?.beta)} missing={missing} />
+        <MetricStat label="שווי שוק" value={r.profile.data?.marketCap} text={fmtCompact(r.profile.data?.marketCap)} />
+        <MetricStat label="מכפיל רווח עתידי" value={m?.forwardPE} text={fmtNumber(m?.forwardPE, 1)} hint="מחיר ÷ תחזית הרווח למניה" />
+        <MetricStat label="מכפיל רווח היסטורי" value={m?.trailingPE} text={fmtNumber(m?.trailingPE, 1)} />
+        <MetricStat label="חוב / הון" value={m?.debtToEquity} text={fmtNumber(m?.debtToEquity)} />
+        <MetricStat label="מרווח תפעולי" value={m?.operatingMargin} text={fmtPct(m?.operatingMargin)} />
+        <MetricStat label="צמיחת הכנסות (TTM)" value={m?.revenueGrowthTTM} text={fmtPct(m?.revenueGrowthTTM)} />
+        <MetricStat label="צמיחת EPS‏ (TTM)" value={m?.epsGrowthTTM} text={fmtPct(m?.epsGrowthTTM)} />
+        <MetricStat label="בטא" value={m?.beta} text={fmtNumber(m?.beta)} />
       </div>
     </Card>
   );
@@ -61,31 +68,36 @@ export function KeyMetricsSection({ r }: { r: StockReport }) {
 export function GrowthSection({ r }: { r: StockReport }) {
   const f = r.forward;
   const h = r.historical;
+  const error = visibleError(r.estimates);
+  const hasHistory = h.revenueCagr != null || h.epsCagr != null;
+  const hasForecast = f.revenueCagr != null || f.epsCagr != null;
+  if (!hasHistory && !hasForecast && !error && !r.estimates.data.length) return null;
   return (
     <Card>
       <CardHeader title="צמיחה: היסטוריה מול תחזיות" subtitle="כל נתון מסומן לפי הבסיס שלו, כדי שתחזיות לא יתערבבו עם תוצאות מדווחות." />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-border p-3">
+        {hasHistory ? <div className="rounded-lg border border-border p-3">
           <div className="mb-2 flex items-center gap-2">
             <Badge>היסטורי (מדווח)</Badge>
-            <span className="text-xs text-muted">{h.years ? `צמיחה שנתית ממוצעת ל-${h.years} שנים` : "אין מספיק היסטוריה"}</span>
+            <span className="text-xs text-muted">צמיחה שנתית ממוצעת ל-{h.years} שנים</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="צמיחת הכנסות שנתית" value={fmtPct(h.revenueCagr)} />
-            <Stat label="צמיחת EPS שנתית" value={fmtPct(h.epsCagr)} />
+            <MetricStat label="צמיחת הכנסות שנתית" value={h.revenueCagr} text={fmtPct(h.revenueCagr)} />
+            <MetricStat label="צמיחת EPS שנתית" value={h.epsCagr} text={fmtPct(h.epsCagr)} />
           </div>
-        </div>
-        <div className="rounded-lg border border-border p-3">
+        </div> : null}
+        {hasForecast ? <div className="rounded-lg border border-border p-3">
           <div className="mb-2 flex items-center gap-2">
-            <Badge tone={f.basis === "unavailable" ? "warn" : "accent"}>{f.basis === "unavailable" ? "אין תחזית" : "תחזית (הערכות אנליסטים)"}</Badge>
+            <Badge tone="accent">תחזית (הערכות אנליסטים)</Badge>
             <span className="text-xs text-muted">{f.horizonYears ? `${f.baseYear}→${(f.baseYear ?? 0) + f.horizonYears}` : ""}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="צמיחת הכנסות שנתית" value={fmtPct(f.revenueCagr)} />
-            <Stat label="צמיחת EPS שנתית" value={fmtPct(f.epsCagr)} />
+            <MetricStat label="צמיחת הכנסות שנתית" value={f.revenueCagr} text={fmtPct(f.revenueCagr)} />
+            <MetricStat label="צמיחת EPS שנתית" value={f.epsCagr} text={fmtPct(f.epsCagr)} />
           </div>
-          <p className="mt-2 text-[11px] text-muted">{r.estimates.error ? `תחזיות אנליסטים: ${r.estimates.error}` : f.note}</p>
-        </div>
+          <p className="mt-2 text-[11px] text-muted">{f.note}</p>
+        </div> : null}
+        {error ? <ErrorState title="תחזיות האנליסטים לא נטענו" message={error} /> : null}
       </div>
       {r.estimates.data.length ? (
         <div className="mt-3 overflow-x-auto">
@@ -117,15 +129,16 @@ export function GrowthSection({ r }: { r: StockReport }) {
 
 export function StatementsSection({ r }: { r: StockReport }) {
   const st = r.annual.data;
-  if (r.annual.error) return <Card><CardHeader title="דוחות כספיים" /><ErrorState message={r.annual.error} /></Card>;
-  if (!st || !st.income.length) return <Card><CardHeader title="דוחות כספיים" /><EmptyState title="אין דוחות כספיים זמינים" description="לא נמצא דוח שנתי מסוג 10-K. חברות זרות, כמו TSM, מגישות דוח בפורמט אחר שהספק לא מפענח." /></Card>;
+  const error = visibleError(r.annual);
+  if (error) return <Card><CardHeader title="דוחות כספיים" /><ErrorState message={error} /></Card>;
+  if (!st || !st.income.length) return null;
   const inc = st.income;
   const debtByPeriod = new Map(st.balance.map((b) => [b.period, b.totalDebt]));
   const fcfByPeriod = new Map(st.cashFlow.map((c) => [c.period, c.freeCashFlow]));
   const revYoy = yoySeries(inc.map((i) => i.revenue));
   return (
     <Card>
-      <CardHeader title="דוחות כספיים (שנתיים, מדווחים)" subtitle="ערך שמסומן כלא זמין לא מופיע כשורה נפרדת בדוח שהחברה הגישה. סך החוב הוא חוב פיננסי, ובחלק מהחברות הוא לא כולל חכירות." action={<DataFreshness meta={st.meta} />} />
+      <CardHeader title="דוחות כספיים (שנתיים, מדווחים)" subtitle="מוצגים רק ערכים שמופיעים בדוח שהחברה הגישה. סך החוב הוא חוב פיננסי, ובחלק מהחברות הוא לא כולל חכירות." action={<DataFreshness meta={st.meta} />} />
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         <BarChart title="הכנסות" data={inc.map((i) => ({ label: i.period, value: i.revenue }))} format={(v) => fmtCompact(v)} />
         <BarChart title="רווח נקי" data={inc.map((i) => ({ label: i.period, value: i.netIncome }))} format={(v) => fmtCompact(v)} />
@@ -193,7 +206,7 @@ function StatementTable({ title, periods, rows }: { title: string; periods: stri
           </tr>
         </thead>
         <tbody>
-          {rows.map(([label, vals]) => (
+          {rows.filter(([, vals]) => vals.some((v) => v !== "—")).map(([label, vals]) => (
             <tr key={label} className="border-t border-border">
               <td className="py-1 text-muted">{label}</td>
               {vals.map((v, i) => (
@@ -211,6 +224,8 @@ function StatementTable({ title, periods, rows }: { title: string; periods: stri
 
 export function SegmentsSection({ r }: { r: StockReport }) {
   const seg = r.segments.data;
+  const error = visibleError(r.segments);
+  if (!error && !seg?.segments.length) return hasFilings(r) ? <Card><FilingsList r={r} /></Card> : null;
   return (
     <Card>
       <CardHeader
@@ -218,10 +233,7 @@ export function SegmentsSection({ r }: { r: StockReport }) {
         subtitle="הכנסות לפי מגזר מתוך הדיווחים של החברה (10-K), דרך ספק הנתונים. מנועי הצמיחה נגזרים ממגמות המגזרים. תחזית ההנהלה דורשת את מסמכי המקור."
         action={<DataFreshness meta={seg?.meta} />}
       />
-      {r.segments.error ? <ErrorState title="נתוני המגזרים לא זמינים" message={r.segments.error} /> : null}
-      {!r.segments.error && (!seg || !seg.segments.length) ? (
-        <EmptyState title="אין פילוח לפי מגזרים" description="ייתכן שהחברה מדווחת על מגזר אחד בלבד, או שלספק אין נתוני מגזרים עבורה." />
-      ) : null}
+      {error ? <ErrorState title="נתוני המגזרים לא נטענו" message={error} /> : null}
       {seg && seg.segments.length ? <SegmentTable seg={seg} /> : null}
       <FilingsList r={r} />
     </Card>
@@ -275,12 +287,14 @@ function SegmentTable({ seg }: { seg: NonNullable<StockReport["segments"]["data"
   );
 }
 
+const hasFilings = (r: StockReport) => r.filings.data.length > 0 || visibleError(r.filings) != null;
+
 function FilingsList({ r }: { r: StockReport }) {
+  if (!hasFilings(r)) return null;
   return (
-    <div className="mt-4">
+    <div className="mt-4 first:mt-0">
       <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">מסמכי מקור (SEC EDGAR)</h4>
       {r.filings.error ? <p className="text-xs text-muted">{r.filings.error}</p> : null}
-      {!r.filings.error && !r.filings.data.length ? <p className="text-xs text-muted">לא נמצאו דיווחים אחרונים.</p> : null}
       <ul className="space-y-1 text-xs">
         {r.filings.data.slice(0, 8).map((f) => (
           <li key={f.url}>
@@ -305,6 +319,7 @@ function NeedsHistory({ title, error }: { title: string; error: string }) {
 }
 
 export function TechnicalSection({ r }: { r: StockReport }) {
+  if (!hasPriceHistory(r)) return null;
   if (r.candles.error) return <NeedsHistory title="מדדים טכניים" error={r.candles.error} />;
   const c = r.candles.data.slice(-260);
   const closes = c.map((x) => x.close);
@@ -344,6 +359,7 @@ export function TechnicalSection({ r }: { r: StockReport }) {
 }
 
 export function PatternsSection({ r }: { r: StockReport }) {
+  if (!hasPriceHistory(r)) return null;
   if (r.candles.error) return <NeedsHistory title="תבניות גרף" error={r.candles.error} />;
   return (
     <Card>
@@ -365,6 +381,7 @@ export function PatternsSection({ r }: { r: StockReport }) {
 }
 
 export function VolumeSection({ r }: { r: StockReport }) {
+  if (!hasPriceHistory(r)) return null;
   if (r.candles.error) return <NeedsHistory title="ניתוח נפח מסחר" error={r.candles.error} />;
   const v = r.volume;
   return (

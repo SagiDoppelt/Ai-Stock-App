@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Metadata } from "next";
+import { visibleError } from "@/lib/services/coverage";
 import { getStockReport, normalizeSymbol } from "@/lib/services/stock-service";
 import { getProviders } from "@/lib/providers";
 import {
   GrowthSection,
   KeyMetricsSection,
   PatternsSection,
-  PriceSection,
+  PriceSection, hasPriceHistory,
   SegmentsSection,
   StatementsSection,
   TechnicalSection,
@@ -63,6 +64,8 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
     );
   const q = r.quote.data;
   const p = r.profile.data;
+  const consensusError = visibleError(r.consensus);
+  const earningsError = visibleError(r.earnings);
   return (
     <div className="space-y-4">
       {r.mode === "demo" ? <DemoBanner /> : null}
@@ -91,18 +94,24 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
           <ButtonLink href={`/fundamentals?symbol=${encodeURIComponent(symbol)}`} variant="ghost">
             ניתוח פונדמנטלי
           </ButtonLink>
-          <ButtonLink href={`/technical?symbol=${encodeURIComponent(symbol)}`} variant="ghost">
-            ניתוח טכני
-          </ButtonLink>
+          {hasPriceHistory(r) ? (
+            <ButtonLink href={`/technical?symbol=${encodeURIComponent(symbol)}`} variant="ghost">
+              ניתוח טכני
+            </ButtonLink>
+          ) : null}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <PriceSection r={r} />
+      {hasPriceHistory(r) ? (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="xl:col-span-2">
+            <PriceSection r={r} />
+          </div>
+          <ResearchConclusionCard score={r.score} />
         </div>
+      ) : (
         <ResearchConclusionCard score={r.score} />
-      </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
@@ -114,7 +123,7 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
           )}
         </Card>
         <Card>
-          <CardHeader title="סיכונים" subtitle="קטגוריות חלשות, מינוף ונתונים חסרים." />
+          <CardHeader title="סיכונים" subtitle="קטגוריות חלשות ומינוף." />
           {r.risks.length ? (
             <ul className="list-disc space-y-1 ps-4 text-sm">{r.risks.map((s) => <li key={s}>{s}</li>)}</ul>
           ) : (
@@ -143,15 +152,14 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
       <SegmentsSection r={r} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
+        {consensusError || r.consensus.data ? <Card>
           <CardHeader title="דירוגי אנליסטים ומחירי יעד" />
-          {r.consensus.error ? <ErrorState message={r.consensus.error} /> : null}
-          {!r.consensus.error && !r.consensus.data ? <EmptyState title="אין נתוני כיסוי אנליסטים" /> : null}
+          {consensusError ? <ErrorState message={consensusError} /> : null}
           <AnalystRatingCard c={r.consensus.data} price={q?.price ?? null} />
-        </Card>
-        <Card>
+        </Card> : null}
+        {earningsError || r.earnings.data.length ? <Card>
           <CardHeader title="היסטוריית דוחות רבעוניים" subtitle="רווח למניה מדווח מול תחזית הקונצנזוס." />
-          {r.earnings.error ? <ErrorState message={r.earnings.error} /> : null}
+          {earningsError ? <ErrorState message={earningsError} /> : null}
           {r.earnings.data.length ? (
             <table className="w-full text-xs">
               <thead className="text-start text-muted">
@@ -176,10 +184,8 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
                 })}
               </tbody>
             </table>
-          ) : !r.earnings.error ? (
-            <EmptyState title="אין היסטוריית דוחות" />
           ) : null}
-        </Card>
+        </Card> : null}
       </div>
 
       <TechnicalSection r={r} />

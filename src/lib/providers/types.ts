@@ -26,6 +26,8 @@ export interface MarketDataProvider {
   getIndices(): Promise<IndexQuote[]>;
   /** Daily candles, oldest first. `days` is calendar days of history. */
   getCandles(symbol: string, days: number): Promise<Candle[]>;
+  /** False when the plan is known not to include price history for `symbol`. Makes no provider call. */
+  historyInPlan(symbol: string): Promise<boolean>;
   getProfile(symbol: string): Promise<CompanyProfile | null>;
   search(query: string): Promise<SymbolSearchResult[]>;
 }

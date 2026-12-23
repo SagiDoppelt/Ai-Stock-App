@@ -56,10 +56,6 @@ export function screen(rows: ScreenerRow[], f: ScreenerFilters): ScreenResult[] 
   });
 }
 
-interface Fetched {
-  data: unknown;
-  error: string | null;
-}
 export interface MissingDataReason {
   label: string;
   reason: string;
@@ -68,7 +64,7 @@ export interface MissingDataReason {
 
 /** Why table cells are empty, grouped so each reason is shown once with the stocks it affects. */
 export function missingDataReasons(
-  reports: { symbol: string; metrics: Fetched; estimates: Fetched }[],
+  reports: { symbol: string; metricsError: string | null; estimatesError: string | null }[],
   basis: ScreenerFilters["growthBasis"],
 ): MissingDataReason[] {
   const groups = new Map<string, MissingDataReason>();
@@ -80,8 +76,8 @@ export function missingDataReasons(
     groups.set(key, g);
   };
   for (const r of reports) {
-    add("אין נתונים פיננסיים", r.metrics.error, r.symbol);
-    if (basis === "forward") add("אין תחזיות אנליסטים", r.estimates.error, r.symbol);
+    add("אין נתונים פיננסיים", r.metricsError, r.symbol);
+    if (basis === "forward") add("אין תחזיות אנליסטים", r.estimatesError, r.symbol);
   }
   return [...groups.values()];
 }

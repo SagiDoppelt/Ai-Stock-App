@@ -85,6 +85,10 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
     return this.fmp.candles(symbol, from, to);
   }
 
+  async historyInPlan(symbol: string): Promise<boolean> {
+    return this.fmpKey ? this.fmp.historyInPlan(symbol) : true;
+  }
+
   async getProfile(symbol: string): Promise<CompanyProfile | null> {
     // Scans need only name and sector, which Finnhub has.
     if (this.fmpKey && !(isScan() && this.finnhubKey)) {

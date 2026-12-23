@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getStockReport, getUniverseReports, normalizeSymbol, reportToScreenerRow, universe } from "@/lib/services/stock-service";
+import { getStockReport, getUniverseReports, normalizeSymbol, reportToScreenerRow } from "@/lib/services/stock-service";
 import { DEFAULT_FILTERS, defaultGrowthBasis, epsGrowthFor, missingDataReasons, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
 import { GrowthSection, KeyMetricsSection, SegmentsSection, StatementsSection } from "@/components/stock/analysis-sections";
+import { coveredReports, visibleError, visibleErrors } from "@/lib/services/coverage";
 import { SymbolPicker } from "@/components/stock/symbol-picker";
 import { Badge, Card, CardHeader, DemoBanner, Disclaimer, EmptyState, ErrorState, PageHeader, Skeleton, buttonClass, ghostButtonClass, inputClass } from "@/components/ui/primitives";
 import { fmtMoney, fmtNumber, fmtPct } from "@/lib/format";
@@ -33,10 +34,10 @@ const pctParam = (v: string | undefined) => (v === undefined ? undefined : v ===
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
   const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
-  const reports = await getUniverseReports();
-  const rows = reports.filter((r) => !r.notFound).map(reportToScreenerRow);
+  const reports = coveredReports(await getUniverseReports()).filter((r) => !r.notFound);
+  const rows = reports.map(reportToScreenerRow);
   const autoBasis = defaultGrowthBasis(rows);
-  const estimatesError = reports.find((r) => r.estimates.error)?.estimates.error;
+  const estimatesError = visibleErrors(reports.map((r) => r.estimates))[0];
   const parsed = screenerFiltersSchema.safeParse({
     minEpsCagr: pctParam(sp.minEps),
     minRevenueCagr: pctParam(sp.minRev),
@@ -50,7 +51,9 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   const results = screen(rows, filters);
   const passing = results.filter((r) => r.passes);
   const sectors = [...new Set(rows.map((r) => r.sector).filter(Boolean))].sort() as string[];
-  const gaps = missingDataReasons(reports.filter((r) => !r.notFound), filters.growthBasis);
+  const gaps = missingDataReasons(
+    reports.map((r) => ({ symbol: r.symbol, metricsError: visibleError(r.metrics), estimatesError: visibleError(r.estimates) })),
+    filters.growthBasis);
   const pct = (v: number | null) => (v == null ? "" : String(Math.round(v * 1000) / 10));
 
   return (
@@ -141,7 +144,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
                     <td className="tabular py-1.5 text-end">{fmtMoney(row.price)}</td>
                     <td className="tabular py-1.5 text-end">{fmtPct(revenueGrowthFor(row, filters.growthBasis))}</td>
                     <td className="tabular py-1.5 text-end">{fmtPct(epsGrowthFor(row, filters.growthBasis))}</td>
-                    <td className="tabular py-1.5 text-end text-xs text-muted">{filters.growthBasis === "forward" ? (row.forecastHorizonYears ? `${row.forecastHorizonYears} שנים` : "לא זמין") : "TTM"}</td>
+                    <td className="tabular py-1.5 text-end text-xs text-muted">{filters.growthBasis === "forward" ? (row.forecastHorizonYears ? `${row.forecastHorizonYears} שנים` : "—") : "TTM"}</td>
                     <td className="tabular py-1.5 text-end">{fmtNumber(row.debtToEquity)}</td>
                     <td className="tabular py-1.5 text-end">{fmtNumber(row.forwardPE, 1)}</td>
                     <td className="py-1.5 text-xs">
@@ -168,7 +171,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
 
       <div id="analysis" className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h2 className="text-lg font-semibold">{symbol ? `נתונים פונדמנטליים: ${symbol}` : "נתונים פונדמנטליים של החברה"}</h2>
-        <SymbolPicker action="/fundamentals#analysis" current={symbol} suggestions={universe()} />
+        <SymbolPicker action="/fundamentals#analysis" current={symbol} suggestions={rows.map((r) => r.symbol)} />
       </div>
       {symbol ? <SymbolFundamentals symbol={symbol} /> : <EmptyState title="בחרו מניה כדי לראות דוחות, תחזיות ומגזרים" description="לחצו על סימול בסורק או הקלידו אחד למעלה." />}
     </div>

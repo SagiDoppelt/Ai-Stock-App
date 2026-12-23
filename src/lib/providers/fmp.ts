@@ -18,6 +18,7 @@ import type {
   SegmentData,
 } from "@/lib/types/market";
 import { fetchJson } from "./http";
+import { isRefused } from "./request-budget";
 
 const BASE = "https://financialmodelingprep.com/stable";
 const ID = "fmp";
@@ -34,9 +35,17 @@ export class FmpClient {
   readonly id = ID;
   constructor(private readonly key: string) {}
 
+  private url(path: string, params: Record<string, string>) {
+    return `${BASE}${path}?${new URLSearchParams({ ...params, apikey: this.key })}`;
+  }
+
   private get<T>(path: string, params: Record<string, string>, revalidateSeconds: number) {
-    const qs = new URLSearchParams({ ...params, apikey: this.key });
-    return fetchJson<T>(ID, `${BASE}${path}?${qs}`, { revalidateSeconds });
+    return fetchJson<T>(ID, this.url(path, params), { revalidateSeconds });
+  }
+
+  /** Known from an earlier answer; makes no call. */
+  async historyInPlan(symbol: string): Promise<boolean> {
+    return !(await isRefused(ID, this.url("/historical-price-eod/full", { symbol })));
   }
 
   async candles(symbol: string, from: string, to: string): Promise<Candle[]> {

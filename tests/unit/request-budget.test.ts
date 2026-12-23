@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
 import { fetchJson } from "@/lib/providers/http";
-import { budgetStatus, databaseStore, memoryStore, nextReset, resetLabel, runAsScan, setBudgetStore, withFallback, type BudgetStore } from "@/lib/providers/request-budget";
+import { budgetStatus, databaseStore, isRefused, memoryStore, nextReset, resetLabel, runAsScan, setBudgetStore, withFallback, type BudgetStore } from "@/lib/providers/request-budget";
 
 let db: Db;
 beforeAll(async () => {
@@ -64,6 +64,17 @@ describe("FMP daily budget", () => {
     vi.stubEnv("FMP_DAILY_LIMIT", "5000");
     await expect(fmp(1)).rejects.toMatchObject({ kind: "plan_limit" });
     expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("remembers a refusal for the stock, not for one date range, and can be looked up without a call", async () => {
+    const f = stub(402, {});
+    const url = (s: string, from: string) => `https://fmp.test/history?symbol=${s}&from=${from}&to=2026-12-23&apikey=secret`;
+    await expect(fetchJson("fmp", url("AVGO", "2025-10-01"))).rejects.toMatchObject({ kind: "plan_limit" });
+    await expect(fetchJson("fmp", url("AVGO", "2025-10-02"))).rejects.toMatchObject({ kind: "plan_limit" });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(await isRefused("fmp", "https://fmp.test/history?symbol=AVGO&apikey=secret")).toBe(true);
+    expect(await isRefused("fmp", "https://fmp.test/history?symbol=AAPL&apikey=secret")).toBe(false);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 
   it("does not cache temporary errors", async () => {

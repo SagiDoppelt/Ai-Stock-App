@@ -21,6 +21,7 @@ import type {
   SegmentData,
 } from "@/lib/types/market";
 import { safe, memoize, type Loaded } from "./result";
+import { notInPlan } from "./coverage";
 import { cci, interpretCci, interpretMacd, interpretRsi, last, macd, rsi, sma, type IndicatorReading } from "@/lib/calc/indicators";
 import { detectAllPatterns, type PatternResult } from "@/lib/calc/patterns";
 import { analyzeVolume, type VolumeAnalysis } from "@/lib/calc/volume";
@@ -44,6 +45,13 @@ export function normalizeSymbol(raw: string): string | null {
 
 export function universe(): string[] {
   return getProviders().mode === "demo" ? DEMO_COMPANIES.map((c) => c.symbol) : env.trackedUniverse;
+}
+
+/** Tracked stocks that can be charted on the current plan. */
+export async function chartableUniverse(): Promise<string[]> {
+  const syms = universe();
+  const ok = await Promise.all(syms.map((s) => getProviders().market.historyInPlan(s)));
+  return syms.filter((_, i) => ok[i]);
 }
 
 export interface StockReport {
@@ -195,7 +203,7 @@ async function buildReport(symbol: string, opts: { withNews?: boolean }): Promis
     if (pt.id === "downtrend") risks.push("גרף: זוהתה מגמה יורדת");
   }
   if ((metrics.data?.debtToEquity ?? 0) > 2) risks.push(`מינוף גבוה: חוב להון ${metrics.data!.debtToEquity!.toFixed(2)}`);
-  if (forward.basis === "unavailable") risks.push("אין הערכות אנליסטים קדימה, ולכן אי אפשר לכמת את תחזית הצמיחה.");
+  if (forward.basis === "unavailable" && !notInPlan(estimates)) risks.push("אין הערכות אנליסטים קדימה, ולכן אי אפשר לכמת את תחזית הצמיחה.");
 
   return {
     symbol,
