@@ -51,7 +51,15 @@ export const env = {
   },
   /** Assistant messages all users together may send per day. */
   get assistantGlobalDailyLimit() {
-    return positiveInt("ASSISTANT_GLOBAL_DAILY_LIMIT", 200);
+    return positiveInt("ASSISTANT_GLOBAL_DAILY_LIMIT", 100);
+  },
+  /** AI explanations one user may request per day. */
+  get explainDailyLimit() {
+    return positiveInt("AI_EXPLAIN_DAILY_LIMIT", 40);
+  },
+  /** AI explanations all users together may request per day. */
+  get explainGlobalDailyLimit() {
+    return positiveInt("AI_EXPLAIN_GLOBAL_DAILY_LIMIT", 100);
   },
   get databaseUrl() {
     return str("DATABASE_URL");

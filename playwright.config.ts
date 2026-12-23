@@ -43,6 +43,10 @@ export default defineConfig({
         AI_PROVIDER: "anthropic",
         ASSISTANT_DAILY_LIMIT: "30",
         ASSISTANT_GLOBAL_DAILY_LIMIT: "100000",
+        AI_EXPLAIN_GLOBAL_DAILY_LIMIT: "100000",
+        // Tests create their own accounts; production closes sign-up by default.
+        ALLOW_SIGNUP: "true",
+        ALLOWED_EMAILS: "",
         // Test-only: production build with an embedded throwaway database and a fixed secret.
         ALLOW_EMBEDDED_DB: "true",
         BETTER_AUTH_SECRET: "e2e-only-secret-not-for-production-0123456789",

@@ -2,10 +2,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { ACCESS_ERRORS } from "@/lib/access";
 import { Card, buttonClass, inputClass } from "@/components/ui/primitives";
 
 // Better Auth returns English messages; show Hebrew text for the common error codes.
 const AUTH_ERRORS_HE: Record<string, string> = {
+  ...ACCESS_ERRORS,
   INVALID_EMAIL_OR_PASSWORD: "האימייל או הסיסמה שגויים.",
   INVALID_EMAIL: "כתובת האימייל לא תקינה.",
   INVALID_PASSWORD: "הסיסמה שגויה.",

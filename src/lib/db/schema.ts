@@ -378,7 +378,7 @@ export const assistantActions = pgTable(
   (t) => [index("assistant_actions_conversation_idx").on(t.conversationId, t.seq)],
 );
 
-/** Messages sent per day. `scope` is a user id, or "*" for everyone together. */
+/** AI use per day. `scope` is a user id or "*" (everyone) for assistant messages, with an "explain:" prefix for explanations. */
 export const assistantUsage = pgTable(
   "assistant_usage",
   {

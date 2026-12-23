@@ -52,9 +52,9 @@ async function Overview() {
             <tr>
               <th className="py-1.5">מניה</th>
               <th className="py-1.5 text-end">יומי</th>
-              <th className="py-1.5 text-end">RSI</th>
-              <th className="py-1.5">MACD</th>
-              <th className="py-1.5">תבניות שזוהו</th>
+              <th className="px-2 py-1.5 text-end">RSI</th>
+              <th className="px-2 py-1.5">MACD</th>
+              <th className="px-2 py-1.5">תבניות שזוהו</th>
             </tr>
           </thead>
           <tbody>
@@ -66,9 +66,9 @@ async function Overview() {
                   </Link>
                 </td>
                 <td className="py-1.5 text-end"><Change value={r.quote.data?.changePercent} /></td>
-                <td className="tabular py-1.5 text-end">{fmtNumber(r.indicators[0]?.value, 0)}</td>
-                <td className="py-1.5 text-xs">{r.indicators[1]?.signal && r.indicators[1].value != null ? SIGNAL_HE[r.indicators[1].signal] ?? r.indicators[1].signal : "—"}</td>
-                <td className="py-1.5">
+                <td className="tabular px-2 py-1.5 text-end">{fmtNumber(r.indicators[0]?.value, 0)}</td>
+                <td className="px-2 py-1.5 text-xs">{r.indicators[1]?.signal && r.indicators[1].value != null ? SIGNAL_HE[r.indicators[1].signal] ?? r.indicators[1].signal : "—"}</td>
+                <td className="px-2 py-1.5">
                   <span className="flex flex-wrap gap-1">
                     {r.patterns.filter((p) => p.detected && p.id !== "support_resistance").map((p) => (
                       <Badge key={p.id} tone={p.id === "downtrend" ? "down" : "accent"}>{p.name}</Badge>

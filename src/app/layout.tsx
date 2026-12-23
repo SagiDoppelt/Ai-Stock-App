@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Heebo, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
@@ -14,7 +14,13 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "StockScope AI", template: "%s · StockScope AI" },
   description: "פלטפורמת מחקר מניות: סקירת שוק, חדשות, סינון מניות, ניתוח פונדמנטלי וטכני, מנוע הזדמנויות, מעקב תיק השקעות והסברים בעזרת AI.",
+  applicationName: "StockScope",
+  // iPhone reads these instead of the manifest when the site is added to the home screen.
+  appleWebApp: { capable: true, title: "StockScope", statusBarStyle: "black" },
+  formatDetection: { telephone: false },
 };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#070b14" };
 
 // Applies the saved theme before first paint to avoid a flash of the wrong theme.
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
@@ -46,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Suspense>
               </div>
             </header>
-            <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 sm:px-5">
+            <main id="main" className="mx-auto w-full max-w-[1400px] flex-1 px-3 pb-24 pt-5 sm:px-5">
               {children}
             </main>
           </div>

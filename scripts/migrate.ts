@@ -7,6 +7,7 @@ import path from "node:path";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { migrationDatabaseUrl } from "../src/lib/db/url";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -14,7 +15,7 @@ async function main() {
     console.error("DATABASE_URL is not set. Nothing to migrate (local dev uses embedded PGlite).");
     process.exit(1);
   }
-  const client = postgres(url, { max: 1, prepare: false });
+  const client = postgres(migrationDatabaseUrl(url), { max: 1, prepare: false });
   try {
     await migrate(drizzle(client), { migrationsFolder: path.join(process.cwd(), "drizzle") });
     console.log("Migrations applied.");

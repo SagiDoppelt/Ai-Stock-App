@@ -153,6 +153,16 @@ export async function reserveMessage(db: Db, userId: string, day: string, limits
   return "ok";
 }
 
+/** AI explanations have their own daily counts, separate from assistant messages. */
+export async function reserveExplanation(db: Db, userId: string, day: string, limits: { user: number; global: number }): Promise<boolean> {
+  const mine = `explain:${userId}`;
+  if (!(await reserve(db, mine, day, limits.user))) return false;
+  if (await reserve(db, "explain:*", day, limits.global)) return true;
+  await giveBack(db, [mine], day);
+  return false;
+}
+export const refundExplanation = (db: Db, userId: string, day: string) => giveBack(db, [`explain:${userId}`, "explain:*"], day);
+
 /** Returns a message that got no answer (bad key, provider down). */
 export const refundMessage = (db: Db, userId: string, day: string) => giveBack(db, [userId, EVERYONE], day);
 
