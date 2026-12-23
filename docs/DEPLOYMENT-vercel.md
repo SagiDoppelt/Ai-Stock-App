@@ -17,11 +17,7 @@
 
 1. צור פרויקט ב-Neon, באזור קרוב לאזור ה-Vercel (למשל `us-east-1`).
 2. העתק את ה-connection string במצב **pooled** (מכיל `-pooler`), עם `sslmode=require`.
-3. הרץ מיגרציות מהמחשב שלך:
-
-```bash
-DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=require" npm run db:migrate
-```
+3. הטבלאות נוצרות לבד: פריסת Production מריצה את המיגרציות לפני ה-build (`scripts/vercel-build.ts`), ואפשר להריץ שוב בבטחה. הרצה ידנית: `npm run db:migrate` עם `DATABASE_URL`.
 
 ## 3. חיבור המאגר ל-Vercel
 
@@ -36,8 +32,9 @@ DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=require" npm run db:migr
 |---|---|
 | `DATABASE_URL` | מ-Neon |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | כתובת האתר, למשל `https://ai-stock-app.vercel.app` |
+| `BETTER_AUTH_URL` | רק לדומיין פרטי. בלעדיו נלקחת כתובת ה-Production של Vercel |
 | `CRON_SECRET` | `openssl rand -hex 32` |
+| `ALLOWED_EMAILS` | האימיילים שמורשים להירשם ולהתחבר. בלי זה (ובלי `ALLOW_SIGNUP=true`) ההרשמה סגורה |
 | `FINNHUB_API_KEY`, `FMP_API_KEY` | מהספקים |
 | `SEC_USER_AGENT` | `StockScope your-email@example.com` |
 | `ANTHROPIC_API_KEY` | לא חובה |
@@ -63,7 +60,7 @@ Vercel מסמנת את Cron Jobs כפיצ'ר legacy שיעבור ל-Schedules. �
 
 ## 7. גרסאות חדשות
 
-כל push ל-`main` יוצר פריסת Production, וכל Pull Request מקבל Preview. כששינית את `schema.ts`: הרץ `npm run db:generate`, בצע commit למיגרציה, והרץ `npm run db:migrate` מול מסד הייצור **לפני** המיזוג.
+כל push ל-`main` יוצר פריסת Production, וכל Pull Request מקבל Preview. כששינית את `schema.ts`: הרץ `npm run db:generate`, ובצע commit למיגרציה. היא תרוץ בפריסת ה-Production הבאה, ואם היא נכשלת הפריסה נעצרת והגרסה הקודמת ממשיכה לפעול.
 
 ## 8. לוגים
 
