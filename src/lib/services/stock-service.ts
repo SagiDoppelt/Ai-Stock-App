@@ -80,8 +80,14 @@ export function computeForwardPE(price: number | null, estimates: AnalystEstimat
   return price / next.epsAvg;
 }
 
+/** After a rate limit, retry soon instead of keeping an incomplete report for minutes. */
+const RATE_LIMIT_RETRY_MS = 60 * 1000;
+function wasRateLimited(r: StockReport): boolean {
+  return [r.profile, r.quote, r.candles, r.annual, r.metrics, r.estimates, r.consensus, r.earnings, r.news, r.filings].some((x) => x.errorKind === "rate_limited");
+}
+
 export async function getStockReport(symbol: string, opts: { withNews?: boolean } = {}): Promise<StockReport> {
-  return memoize(`report:${symbol}:${opts.withNews !== false}`, 5 * 60 * 1000, () => buildReport(symbol, opts));
+  return memoize(`report:${symbol}:${opts.withNews !== false}`, (r) => (wasRateLimited(r) ? RATE_LIMIT_RETRY_MS : 5 * 60 * 1000), () => buildReport(symbol, opts));
 }
 
 async function buildReport(symbol: string, opts: { withNews?: boolean }): Promise<StockReport> {
@@ -91,21 +97,27 @@ async function buildReport(symbol: string, opts: { withNews?: boolean }): Promis
   const notFound = !profile.error && !quote.error && !profile.data && !quote.data;
   const [candles, annual, quarterly, metricsRaw, estimates, consensus, segments, earnings, news, filings] = await Promise.all([
     safe(() => p.market.getCandles(symbol, 420), []),
-    safe(() => p.fundamentals.getStatements(symbol, "annual", 5), null),
+    // Universe scans skip statements without FMP: one more Finnhub call per symbol would exceed 60 calls/min.
+    opts.withNews === false && p.mode === "live" && !env.fmpKey
+      ? Promise.resolve({ data: null, error: null, errorKind: null })
+      : safe(() => p.fundamentals.getStatements(symbol, "annual", 5), null),
     safe(() => p.fundamentals.getStatements(symbol, "quarterly", 10), null),
     safe(() => p.fundamentals.getMetrics(symbol), null),
     safe(() => p.fundamentals.getEstimates(symbol), []),
     safe(() => p.fundamentals.getConsensus(symbol), null),
-    safe(() => p.fundamentals.getSegments(symbol), null),
+    // Segments are shown only on single-stock pages; skipping them in scans saves FMP quota.
+    opts.withNews === false && p.mode === "live"
+      ? Promise.resolve({ data: null, error: null, errorKind: null })
+      : safe(() => p.fundamentals.getSegments(symbol), null),
     safe(() => p.fundamentals.getEarnings(symbol), []),
     opts.withNews === false
       ? Promise.resolve({ data: [] as NewsItem[], error: null, errorKind: null })
       : safe(() => p.news.getCompanyNews(symbol, isoDate(new Date(now.getTime() - 30 * 86400000)), isoDate(now)), []),
-    p.filings
+    p.filings && opts.withNews !== false
       ? safe(() => p.filings!.getFilings(symbol, profile.data?.cik ?? null), [])
       : Promise.resolve({
           data: [] as Filing[],
-          error: p.mode === "demo" ? "אין דיווחים רשמיים לחברות דמו." : "SEC EDGAR לא מוגדר (צריך להגדיר SEC_USER_AGENT).",
+          error: p.mode === "demo" ? "אין דיווחים רשמיים לחברות דמו." : "קישורים לדיווחים דורשים מפתח Finnhub או הגדרת SEC_USER_AGENT.",
           errorKind: "not_configured" as const,
         }),
   ]);
@@ -257,7 +269,7 @@ export function reportToScreenerRow(r: StockReport): ScreenerRow {
 /** Reports for the whole tracked universe (memoized; used by screener, discovery and opportunities). */
 export async function getUniverseReports(): Promise<StockReport[]> {
   const syms = universe();
-  return memoize(`universe:${syms.join(",")}`, 10 * 60 * 1000, async () => {
+  return memoize(`universe:${syms.join(",")}`, (rs: StockReport[]) => (rs.some(wasRateLimited) ? RATE_LIMIT_RETRY_MS : 10 * 60 * 1000), async () => {
     const out: StockReport[] = [];
     // Sequential batches of 3 keep us under free-plan per-minute limits.
     for (let i = 0; i < syms.length; i += 3) {

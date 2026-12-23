@@ -5,6 +5,7 @@ import "server-only";
  */
 import { env, type DataMode } from "@/lib/config/env";
 import { DemoProvider } from "./demo/demo-provider";
+import { FinnhubClient } from "./finnhub";
 import { LiveProvider } from "./live-provider";
 import { SecEdgarProvider } from "./sec-edgar";
 import type { FilingsProvider, FundamentalsProvider, MarketDataProvider, NewsProvider } from "./types";
@@ -28,7 +29,7 @@ export function getProviders(): Providers {
     market: live,
     fundamentals: live,
     news: live,
-    filings: env.secUserAgent ? new SecEdgarProvider(env.secUserAgent) : null,
+    filings: env.secUserAgent ? new SecEdgarProvider(env.secUserAgent) : env.finnhubKey ? new FinnhubClient(env.finnhubKey) : null,
   };
 }
 

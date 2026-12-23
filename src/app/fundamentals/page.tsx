@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getStockReport, getUniverseReports, normalizeSymbol, reportToScreenerRow, universe } from "@/lib/services/stock-service";
-import { DEFAULT_FILTERS, epsGrowthFor, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
+import { DEFAULT_FILTERS, defaultGrowthBasis, epsGrowthFor, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
 import { GrowthSection, KeyMetricsSection, SegmentsSection, StatementsSection } from "@/components/stock/analysis-sections";
 import { SymbolPicker } from "@/components/stock/symbol-picker";
 import { Badge, Card, CardHeader, DemoBanner, Disclaimer, EmptyState, ErrorState, PageHeader, Skeleton, buttonClass, ghostButtonClass, inputClass } from "@/components/ui/primitives";
@@ -33,18 +33,20 @@ const pctParam = (v: string | undefined) => (v === undefined ? undefined : v ===
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
   const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
+  const reports = await getUniverseReports();
+  const rows = reports.filter((r) => !r.notFound).map(reportToScreenerRow);
+  const autoBasis = defaultGrowthBasis(rows);
+  const estimatesError = reports.find((r) => r.estimates.error)?.estimates.error;
   const parsed = screenerFiltersSchema.safeParse({
     minEpsCagr: pctParam(sp.minEps),
     minRevenueCagr: pctParam(sp.minRev),
     maxDebtToEquity: sp.maxDe === undefined ? undefined : sp.maxDe === "" ? null : sp.maxDe,
     maxForwardPE: sp.maxPe === undefined ? undefined : sp.maxPe === "" ? null : sp.maxPe,
     sector: sp.sector || null,
-    growthBasis: sp.basis === "ttm" ? "ttm" : "forward",
+    growthBasis: sp.basis === "ttm" || sp.basis === "forward" ? sp.basis : autoBasis,
   });
-  const filters = parsed.success ? parsed.data : DEFAULT_FILTERS;
+  const filters = parsed.success ? parsed.data : { ...DEFAULT_FILTERS, growthBasis: autoBasis };
   const symbol = sp.symbol ? normalizeSymbol(sp.symbol) : null;
-  const reports = await getUniverseReports();
-  const rows = reports.filter((r) => !r.notFound).map(reportToScreenerRow);
   const results = screen(rows, filters);
   const passing = results.filter((r) => r.passes);
   const sectors = [...new Set(rows.map((r) => r.sector).filter(Boolean))].sort() as string[];
@@ -102,6 +104,9 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
           {passing.length} מתוך {rows.length} מניות עוברות את הסינון. מניה שחסרים לה נתונים לסינון פעיל לא עוברת, והשדה החסר מוצג.
           {filters.growthBasis === "forward" ? " הצמיחה הצפויה מבוססת על קונצנזוס אנליסטים עד 5 שנים קדימה, ומוצג האופק שזמין בפועל." : ""}
         </p>
+        {autoBasis === "ttm" && estimatesError ? (
+          <p className="mt-1 text-xs text-warn">תחזיות אנליסטים לא זמינות, ולכן ברירת המחדל היא צמיחה מדווחת ב-12 החודשים האחרונים. {estimatesError}</p>
+        ) : null}
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="text-start text-[11px] uppercase tracking-wide text-muted">

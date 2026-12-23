@@ -60,6 +60,8 @@ export function fmtDate(iso: string | null | undefined): string {
 
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
+  // A plain date has no time of day; converting it to New York time would show the day before.
+  if (iso.length === 10) return fmtDate(iso);
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return (

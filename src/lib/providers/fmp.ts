@@ -40,7 +40,7 @@ export class FmpClient {
   }
 
   async candles(symbol: string, from: string, to: string): Promise<Candle[]> {
-    const rows = await this.get<Row[]>("/historical-price-eod/full", { symbol, from, to }, 3600);
+    const rows = await this.get<Row[]>("/historical-price-eod/full", { symbol, from, to }, 6 * 3600);
     return (Array.isArray(rows) ? rows : [])
       .map((r) => ({
         date: String(r.date).slice(0, 10),

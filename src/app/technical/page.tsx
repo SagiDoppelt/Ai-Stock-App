@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { getStockReport, getUniverseReports, normalizeSymbol, universe } from "@/lib/services/stock-service";
 import { PatternsSection, PriceSection, TechnicalSection, VolumeSection } from "@/components/stock/analysis-sections";
 import { SymbolPicker } from "@/components/stock/symbol-picker";
-import { Badge, Card, CardHeader, Change, DemoBanner, Disclaimer, EmptyState, PageHeader, Skeleton } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader, Change, DemoBanner, Disclaimer, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui/primitives";
 import { fmtNumber } from "@/lib/format";
 import { getProviders } from "@/lib/providers";
 
@@ -39,9 +39,11 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
 
 async function Overview() {
   const reports = await getUniverseReports();
+  const historyError = reports.every((r) => r.candles.error) ? reports[0]?.candles.error : null;
   return (
     <Card>
       <CardHeader title="סקירה טכנית של המניות במעקב" subtitle="בחרו מניה כדי לראות את הגרף המלא ולוח האינדיקטורים." />
+      {historyError ? <ErrorState title="המדדים והתבניות לא זמינים" message={`הם מחושבים מהיסטוריית מחירים יומית. ${historyError}`} /> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] text-sm">
           <thead className="text-start text-[11px] uppercase tracking-wide text-muted">

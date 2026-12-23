@@ -5,7 +5,8 @@ import "server-only";
  * the UI shows as "connection missing" rather than inventing data.
  *
  *   Quotes, profile, search, news, recommendations, earnings  -> Finnhub
- *   Daily candles, statements, estimates, targets, segments   -> FMP
+ *   Annual statements                                        -> Finnhub (as reported), else FMP
+ *   Daily candles, quarterly, estimates, targets, segments    -> FMP
  */
 import type {
   AnalystConsensus,
@@ -38,7 +39,7 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
     return new FinnhubClient(requireKey(this.finnhubKey, "Finnhub"));
   }
   private get fmp() {
-    return new FmpClient(requireKey(this.fmpKey, "Financial Modeling Prep"));
+    return new FmpClient(requireKey(this.fmpKey, "FMP (Financial Modeling Prep)"));
   }
 
   async getQuote(symbol: string): Promise<Quote | null> {
@@ -91,16 +92,32 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
   }
 
   async getStatements(symbol: string, period: PeriodType, limit: number): Promise<FinancialStatements | null> {
+    if (period === "annual" && this.finnhubKey) {
+      // Finnhub first: FMP's free plan allows ~250 calls a day and statements cost three each.
+      if (!this.fmpKey) return this.fh.annualStatements(symbol, limit);
+      const reported = await this.fh.annualStatements(symbol, limit).catch(() => null);
+      if (reported) return reported;
+    }
     return this.fmp.statements(symbol, period, limit);
   }
 
   async getMetrics(symbol: string): Promise<KeyMetrics | null> {
-    const base = this.finnhubKey ? await this.fh.metrics(symbol).catch(() => null) : null;
-    const ratios = this.fmpKey ? await this.fmp.ratiosTtm(symbol).catch(() => null) : null;
-    if (!base && !ratios) return null;
+    let failure: unknown = null;
+    const base = this.finnhubKey
+      ? await this.fh.metrics(symbol).catch((e) => {
+          failure = e;
+          return null;
+        })
+      : null;
+    const ratios = this.fmpKey && !base ? await this.fmp.ratiosTtm(symbol).catch(() => null) : null;
+    if (!base && !ratios) {
+      // Say why (rate limit, rejected key) instead of showing unexplained gaps.
+      if (failure) throw failure;
+      return null;
+    }
     return {
       symbol,
-      forwardPE: null,
+      forwardPE: base?.forwardPE ?? null,
       trailingPE: base?.trailingPE ?? ratios?.pe ?? null,
       debtToEquity: ratios?.debtToEquity ?? base?.debtToEquity ?? null,
       operatingMargin: ratios?.operatingMargin ?? base?.operatingMargin ?? null,

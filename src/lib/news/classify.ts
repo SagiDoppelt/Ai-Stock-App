@@ -123,6 +123,7 @@ const SECTOR_LABELS: Record<string, string> = {
   Pharmaceuticals: "תרופות",
   Biotechnology: "ביוטכנולוגיה",
   Industrials: "תעשייה",
+  Machinery: "מכונות וציוד",
   Consumer: "צריכה",
   "Consumer Cyclical": "צריכה מחזורית",
   "Consumer Defensive": "צריכה בסיסית",

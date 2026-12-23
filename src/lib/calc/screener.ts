@@ -19,6 +19,11 @@ export type ScreenerFilters = z.infer<typeof screenerFiltersSchema>;
 
 export const DEFAULT_FILTERS: ScreenerFilters = screenerFiltersSchema.parse({});
 
+/** Analyst forecasts when at least one company has them, otherwise reported growth, so the table is not empty. */
+export function defaultGrowthBasis(rows: ScreenerRow[]): ScreenerFilters["growthBasis"] {
+  return !rows.length || rows.some((r) => r.forwardRevenueCagr != null || r.forwardEpsCagr != null) ? "forward" : "ttm";
+}
+
 export interface ScreenResult {
   row: ScreenerRow;
   passes: boolean;

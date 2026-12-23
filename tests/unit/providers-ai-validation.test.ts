@@ -33,7 +33,7 @@ describe("provider HTTP errors", () => {
   });
   it("reports a missing key as not_configured instead of inventing data", async () => {
     await expect(new LiveProvider(undefined, undefined).getQuote("AAPL")).rejects.toMatchObject({ kind: "not_configured" });
-    await expect(new LiveProvider("k", undefined).getStatements("AAPL", "annual", 5)).rejects.toMatchObject({ kind: "not_configured" });
+    await expect(new LiveProvider("k", undefined).getCandles("AAPL", 30)).rejects.toMatchObject({ kind: "not_configured" });
   });
 });
 

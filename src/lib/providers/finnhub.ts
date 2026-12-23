@@ -2,21 +2,25 @@ import "server-only";
 /**
  * Finnhub adapter (https://finnhub.io/docs/api). Free plan covers quotes,
  * company profile, symbol search, market & company news, basic financials,
- * recommendation trends and earnings calendar/surprises (60 calls/min).
- * Candles are a paid feature, so daily OHLC comes from FMP instead.
+ * recommendation trends, earnings calendar, reported annual statements and SEC
+ * filing links (60 calls/min). Candles, estimates, price targets and segments
+ * return HTTP 403 on the free plan, so those come from FMP instead.
  */
 import type {
   AnalystConsensus,
   CompanyProfile,
   DataMeta,
   EarningsEvent,
+  Filing,
+  FinancialStatements,
   KeyMetrics,
   NewsItem,
   Quote,
   SymbolSearchResult,
 } from "@/lib/types/market";
+import { mapReportedStatements, type EpsSeries, type ReportedFiling } from "./finnhub-statements";
 import { fetchJson, isoDate } from "./http";
-import { ProviderError } from "./types";
+import { ProviderError, type FilingsProvider } from "./types";
 import { classifyCategory, classifyReliability, detectSectors } from "@/lib/news/classify";
 
 const BASE = "https://finnhub.io/api/v1";
@@ -27,7 +31,7 @@ function meta(asOf: string | null): DataMeta {
   return { source: ID, freshness: "delayed", asOf, isDemo: false };
 }
 
-export class FinnhubClient {
+export class FinnhubClient implements FilingsProvider {
   readonly id = ID;
   constructor(private readonly key: string) {}
 
@@ -59,7 +63,7 @@ export class FinnhubClient {
   }
 
   async profile(symbol: string): Promise<CompanyProfile | null> {
-    const p = await this.get<{ name?: string; finnhubIndustry?: string; exchange?: string; marketCapitalization?: number; weburl?: string; ticker?: string }>(
+    const p = await this.get<{ name?: string; finnhubIndustry?: string; exchange?: string; marketCapitalization?: number; currency?: string; weburl?: string; ticker?: string }>(
       "/stock/profile2",
       { symbol },
       86400,
@@ -71,7 +75,8 @@ export class FinnhubClient {
       sector: p.finnhubIndustry ?? null,
       industry: p.finnhubIndustry ?? null,
       exchange: p.exchange ?? null,
-      marketCap: p.marketCapitalization != null ? p.marketCapitalization * 1e6 : null,
+      // Finnhub reports foreign companies in local currency (TSM in TWD); the app shows dollars only.
+      marketCap: p.marketCapitalization != null && (p.currency ?? "USD") === "USD" ? p.marketCapitalization * 1e6 : null,
       description: null,
       website: p.weburl ?? null,
       cik: null,
@@ -118,14 +123,40 @@ export class FinnhubClient {
     return this.mapNews((items ?? []).slice(0, 40)).map((n) => ({ ...n, relatedSymbols: n.relatedSymbols.length ? n.relatedSymbols : [symbol] }));
   }
 
+  private metricPayload(symbol: string) {
+    return this.get<{ metric?: Record<string, number | null>; series?: { annual?: { eps?: EpsSeries } } }>("/stock/metric", { symbol, metric: "all" }, 21600);
+  }
+
+  /** Annual statements as filed with the SEC. Null for companies without 10-K filings. */
+  async annualStatements(symbol: string, limit: number): Promise<FinancialStatements | null> {
+    const [reported, metric] = await Promise.all([
+      this.get<{ data?: ReportedFiling[] }>("/stock/financials-reported", { symbol, freq: "annual" }, 86400),
+      this.metricPayload(symbol),
+    ]);
+    return mapReportedStatements(symbol, reported.data ?? [], metric.series?.annual?.eps ?? [], limit, (asOf) => ({
+      source: ID,
+      freshness: "end_of_day",
+      asOf,
+      isDemo: false,
+    }));
+  }
+
+  async getFilings(symbol: string): Promise<Filing[]> {
+    const rows = await this.get<{ form?: string; filedDate?: string; filingUrl?: string }[]>("/stock/filings", { symbol }, 21600);
+    return (rows ?? [])
+      .filter((f) => ["10-K", "10-Q", "8-K", "20-F", "6-K"].includes(f.form ?? "") && f.filingUrl?.startsWith("https://www.sec.gov/"))
+      .slice(0, 12)
+      .map((f) => ({ form: f.form!, filedAt: String(f.filedDate).slice(0, 10), url: f.filingUrl!, description: null }));
+  }
+
   async metrics(symbol: string): Promise<KeyMetrics | null> {
-    const r = await this.get<{ metric?: Record<string, number | null> }>("/stock/metric", { symbol, metric: "all" }, 21600);
+    const r = await this.metricPayload(symbol);
     const m = r.metric;
     if (!m) return null;
     const pctToFrac = (v: number | null | undefined) => (v == null ? null : v / 100);
     return {
       symbol,
-      forwardPE: null, // computed from estimates by the service layer
+      forwardPE: m["forwardPE"] != null && m["forwardPE"] > 0 ? m["forwardPE"] : null,
       trailingPE: m["peTTM"] ?? m["peBasicExclExtraTTM"] ?? null,
       debtToEquity: m["totalDebt/totalEquityQuarterly"] ?? m["totalDebt/totalEquityAnnual"] ?? null,
       operatingMargin: pctToFrac(m["operatingMarginTTM"]),
@@ -191,6 +222,6 @@ export class FinnhubClient {
 }
 
 export function requireKey(key: string | undefined, provider: string): string {
-  if (!key) throw new ProviderError(`לא הוגדר מפתח API עבור ${provider}.`, "not_configured", provider);
+  if (!key) throw new ProviderError(`הנתון הזה דורש מפתח ${provider}, והוא עדיין לא הוגדר.`, "not_configured", provider);
   return key;
 }
