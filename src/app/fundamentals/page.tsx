@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getStockReport, getUniverseReports, normalizeSymbol, reportToScreenerRow, universe } from "@/lib/services/stock-service";
-import { DEFAULT_FILTERS, defaultGrowthBasis, epsGrowthFor, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
+import { DEFAULT_FILTERS, defaultGrowthBasis, epsGrowthFor, missingDataReasons, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
 import { GrowthSection, KeyMetricsSection, SegmentsSection, StatementsSection } from "@/components/stock/analysis-sections";
 import { SymbolPicker } from "@/components/stock/symbol-picker";
 import { Badge, Card, CardHeader, DemoBanner, Disclaimer, EmptyState, ErrorState, PageHeader, Skeleton, buttonClass, ghostButtonClass, inputClass } from "@/components/ui/primitives";
@@ -50,6 +50,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   const results = screen(rows, filters);
   const passing = results.filter((r) => r.passes);
   const sectors = [...new Set(rows.map((r) => r.sector).filter(Boolean))].sort() as string[];
+  const gaps = missingDataReasons(reports.filter((r) => !r.notFound), filters.growthBasis);
   const pct = (v: number | null) => (v == null ? "" : String(Math.round(v * 1000) / 10));
 
   return (
@@ -107,6 +108,11 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
         {autoBasis === "ttm" && estimatesError ? (
           <p className="mt-1 text-xs text-warn">תחזיות אנליסטים לא זמינות, ולכן ברירת המחדל היא צמיחה מדווחת ב-12 החודשים האחרונים. {estimatesError}</p>
         ) : null}
+        {gaps.map((g) => (
+          <p key={g.label + g.reason} className="mt-1 text-xs text-warn">
+            {g.label} עבור <span dir="ltr">{g.symbols.join(", ")}</span>: {g.reason}
+          </p>
+        ))}
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="text-start text-[11px] uppercase tracking-wide text-muted">

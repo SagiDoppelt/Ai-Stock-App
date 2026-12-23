@@ -55,3 +55,33 @@ export function screen(rows: ScreenerRow[], f: ScreenerFilters): ScreenResult[] 
     return { row, passes: failed.length === 0 && missing.length === 0, failed, missing };
   });
 }
+
+interface Fetched {
+  data: unknown;
+  error: string | null;
+}
+export interface MissingDataReason {
+  label: string;
+  reason: string;
+  symbols: string[];
+}
+
+/** Why table cells are empty, grouped so each reason is shown once with the stocks it affects. */
+export function missingDataReasons(
+  reports: { symbol: string; metrics: Fetched; estimates: Fetched }[],
+  basis: ScreenerFilters["growthBasis"],
+): MissingDataReason[] {
+  const groups = new Map<string, MissingDataReason>();
+  const add = (label: string, reason: string | null, symbol: string) => {
+    if (!reason) return;
+    const key = `${label}|${reason}`;
+    const g = groups.get(key) ?? { label, reason, symbols: [] };
+    g.symbols.push(symbol);
+    groups.set(key, g);
+  };
+  for (const r of reports) {
+    add("אין נתונים פיננסיים", r.metrics.error, r.symbol);
+    if (basis === "forward") add("אין תחזיות אנליסטים", r.estimates.error, r.symbol);
+  }
+  return [...groups.values()];
+}

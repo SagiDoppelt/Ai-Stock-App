@@ -9,6 +9,7 @@ import { PriceChart } from "@/components/charts/price-chart";
 import { fmtCompact, fmtDate, fmtMoney, fmtNumber, fmtPct } from "@/lib/format";
 import { margin, yoySeries } from "@/lib/calc/fundamentals";
 import { cci, macd, rsi } from "@/lib/calc/indicators";
+import { segmentRows } from "@/lib/calc/segments";
 
 const SIGNAL_LABELS: Record<string, string> = { bullish: "חיובי", bearish: "שלילי", neutral: "ניטרלי", unavailable: "לא זמין" };
 const TREND_LABELS: Record<string, string> = { rising: "עולה", falling: "יורדת", flat: "יציבה", unavailable: "לא זמין" };
@@ -228,22 +229,7 @@ export function SegmentsSection({ r }: { r: StockReport }) {
 }
 
 function SegmentTable({ seg }: { seg: NonNullable<StockReport["segments"]["data"]> }) {
-  const periods = [...new Set(seg.segments.flatMap((s) => s.values.map((v) => v.period)))].sort();
-  const lastP = periods.at(-1);
-  const prevP = periods.at(-2);
-  const firstP = periods[0];
-  const totalLast = seg.segments.reduce((a, s) => a + (s.values.find((v) => v.period === lastP)?.revenue ?? 0), 0);
-  const rows = seg.segments
-    .map((s) => {
-      const lastV = s.values.find((v) => v.period === lastP)?.revenue ?? null;
-      const prevV = s.values.find((v) => v.period === prevP)?.revenue ?? null;
-      const firstV = s.values.find((v) => v.period === firstP)?.revenue ?? null;
-      const yoy = lastV != null && prevV ? lastV / prevV - 1 : null;
-      const years = periods.length - 1;
-      const cagr = lastV && firstV && years > 0 && lastV > 0 && firstV > 0 ? Math.pow(lastV / firstV, 1 / years) - 1 : null;
-      return { name: s.segment, lastV, share: lastV != null && totalLast ? lastV / totalLast : null, yoy, cagr };
-    })
-    .sort((a, b) => (b.lastV ?? 0) - (a.lastV ?? 0));
+  const { lastPeriod: lastP, rows } = segmentRows(seg);
   const drivers = rows.filter((x) => (x.yoy ?? 0) > 0.1 && (x.share ?? 0) > 0.1);
   return (
     <>
@@ -255,7 +241,7 @@ function SegmentTable({ seg }: { seg: NonNullable<StockReport["segments"]["data"
               <th className="py-1.5 text-end">הכנסות {lastP}</th>
               <th className="py-1.5 text-end">חלק</th>
               <th className="py-1.5 text-end">שינוי שנתי</th>
-              <th className="py-1.5 text-end">צמיחה שנתית ממוצעת {firstP}–{lastP}</th>
+              <th className="py-1.5 text-end">צמיחה שנתית ממוצעת</th>
             </tr>
           </thead>
           <tbody>
@@ -272,7 +258,10 @@ function SegmentTable({ seg }: { seg: NonNullable<StockReport["segments"]["data"
                   </div>
                 </td>
                 <td className={cx("tabular py-1.5 text-end", (x.yoy ?? 0) >= 0 ? "text-up" : "text-down")}>{fmtPct(x.yoy, 1, true)}</td>
-                <td className="tabular py-1.5 text-end">{fmtPct(x.cagr, 1, true)}</td>
+                <td className="tabular py-1.5 text-end">
+                  {fmtPct(x.cagr, 1, true)}
+                  {x.since ? <span className="ms-1 text-xs text-muted">מאז {x.since}</span> : null}
+                </td>
               </tr>
             ))}
           </tbody>
