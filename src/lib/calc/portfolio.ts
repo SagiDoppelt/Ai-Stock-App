@@ -9,6 +9,10 @@
  * Fees: an optional per-transaction fee is added to the cost of buys and
  * subtracted from the proceeds of sells.
  *
+ * Purchases without a quantity: the share count is unknown and never
+ * assumed. They are kept out of lots, totals and weights, and reported in
+ * `priceOnly` with just the percent change since the purchase price.
+ *
  * Known limitations (shown in the UI):
  *  - Dividends are not included in returns unless entered manually as cash.
  *  - Stock splits are not adjusted automatically; enter split-adjusted
@@ -20,7 +24,7 @@ export interface Transaction {
   id: string;
   symbol: string;
   type: "buy" | "sell";
-  quantity: number;
+  quantity: number | null;
   price: number;
   fee: number;
   date: string; // YYYY-MM-DD
@@ -50,8 +54,20 @@ export interface PositionValuation extends Position {
   sector: string | null;
 }
 
+/** A purchase recorded without a quantity. */
+export interface PriceOnlyHolding {
+  id: string;
+  symbol: string;
+  buyPrice: number;
+  date: string;
+  price: number | null;
+  changePct: number | null;
+  sector: string | null;
+}
+
 export interface PortfolioSummary {
   positions: PositionValuation[];
+  priceOnly: PriceOnlyHolding[];
   totalMarketValue: number | null;
   totalCostBasis: number;
   unrealizedPnl: number | null;
@@ -68,9 +84,13 @@ export class PortfolioError extends Error {}
 
 const EPS = 1e-9;
 
+const hasQuantity = (t: Transaction): t is Transaction & { quantity: number } => t.quantity != null;
+
 /** Replays transactions in date order and returns open positions with FIFO lots. */
 export function buildPositions(transactions: Transaction[]): Map<string, Position> {
-  const sorted = [...transactions].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
+  for (const t of transactions)
+    if (t.quantity == null && t.type === "sell") throw new PortfolioError(`כדי לרשום מכירה של ${t.symbol} צריך להזין כמות.`);
+  const sorted = transactions.filter(hasQuantity).sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
   const map = new Map<string, Position>();
   for (const t of sorted) {
     if (t.quantity <= 0) throw new PortfolioError(`עסקה ${t.id}: הכמות חייבת להיות חיובית.`);
@@ -137,6 +157,7 @@ export function valuePortfolio(
 
   // Total return on capital ever invested: (unrealized + realized) / total buy cost.
   const totalInvested = transactions
+    .filter(hasQuantity)
     .filter((t) => t.type === "buy")
     .reduce((a, t) => a + t.quantity * t.price + (t.fee || 0), 0);
   const totalReturnPct = unrealizedPnl == null || totalInvested === 0 ? null : (unrealizedPnl + realizedPnl) / totalInvested;
@@ -152,7 +173,16 @@ export function valuePortfolio(
   const largest = weights.length ? Math.max(...weights) : null;
   if (largest != null && largest > 0.25) warnings.push(`הפוזיציה הגדולה ביותר היא ${(largest * 100).toFixed(1)}% מהתיק.`);
 
+  const priceOnly: PriceOnlyHolding[] = transactions
+    .filter((t) => t.quantity == null)
+    .map((t) => {
+      const symbol = t.symbol.toUpperCase();
+      const price = prices[symbol] ?? null;
+      return { id: t.id, symbol, buyPrice: t.price, date: t.date, price, changePct: price == null || t.price <= 0 ? null : price / t.price - 1, sector: sectors[symbol] ?? null };
+    });
+
   return {
+    priceOnly,
     positions: valued.sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)),
     totalMarketValue,
     totalCostBasis,

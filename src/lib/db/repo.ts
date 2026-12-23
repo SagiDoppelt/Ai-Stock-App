@@ -157,7 +157,7 @@ export async function listTransactions(db: Db, userId: string, portfolioId: stri
 export interface TransactionInput {
   symbol: string;
   type: "buy" | "sell";
-  quantity: number;
+  quantity: number | null;
   price: number;
   fee: number;
   date: string;

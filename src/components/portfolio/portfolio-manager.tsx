@@ -7,12 +7,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { PriceOnlyHolding } from "@/lib/calc/portfolio";
 import type { PortfolioView } from "@/lib/services/user-service";
 import { Badge, Card, CardHeader, Change, EmptyState, ErrorState, Stat, buttonClass, ghostButtonClass, inputClass } from "@/components/ui/primitives";
+import { HoldingForm, type Tx } from "./holding-form";
 import { fmtMoney, fmtNumber, fmtPct } from "@/lib/format";
 import { sectorLabel } from "@/lib/news/classify";
-
-type Tx = PortfolioView["transactions"][number];
 
 async function call(url: string, method: string, body?: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -32,10 +32,10 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
     setBusy(true);
     try {
       await fn();
-      router.refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      router.refresh();
       setBusy(false);
     }
   }
@@ -43,15 +43,33 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
   if (!view.selected) {
     return (
       <Card>
-        <EmptyState title="עדיין אין לך תיק" description="צור תיק ואז תעד בו את עסקאות הקנייה והמכירה שלך." />
-        <CreatePortfolio onCreate={(name) => run(() => call("/api/portfolios", "POST", { name }))} busy={busy} />
-        {error ? <ErrorState title="לא ניתן היה ליצור את התיק" message={error} /> : null}
+        <CardHeader title="הוספת המניה הראשונה" subtitle="בוחרים מניה, מזינים באיזה מחיר קניתם, וזהו." />
+        <HoldingForm
+          initial={null}
+          busy={busy}
+          onSubmit={(tx) =>
+            run(async () => {
+              const { id } = await call("/api/portfolios", "POST", { name: "התיק שלי" });
+              await call(`/api/portfolios/${id}/transactions`, "POST", tx);
+            })
+          }
+        />
+        {error ? <ErrorState title="לא ניתן היה להוסיף את המניה" message={error} /> : null}
       </Card>
     );
   }
 
   const pid = view.selected.id;
   const s = view.summary;
+  const sized = view.transactions.filter((t) => t.quantity != null);
+
+  function edit(t: Tx) {
+    setEditing(t);
+    document.getElementById("holding-form")?.scrollIntoView({ behavior: "smooth" });
+  }
+  function remove(t: { id: string; symbol: string }) {
+    if (window.confirm(`להסיר את ${t.symbol} מהתיק?`)) run(() => call(`/api/portfolios/${pid}/transactions/${t.id}`, "DELETE"));
+  }
 
   return (
     <div className="space-y-4">
@@ -86,7 +104,26 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
       {error ? <ErrorState title="הפעולה נכשלה" message={error} /> : null}
       {view.priceError ? <ErrorState title="חלק מהמחירים לא זמינים" message={view.priceError} /> : null}
 
-      {s ? (
+      <Card id="holding-form">
+        <CardHeader title={editing ? `עריכת ${editing.symbol}` : "הוספת מניה"} subtitle={demoMode ? "מצב דמו: מחיר עדכני קיים רק לטיקרים שמתחילים ב-X- (למשל X-CHIP)." : undefined} />
+        <HoldingForm
+          key={editing?.id ?? `new-${view.transactions.length}`}
+          initial={editing}
+          busy={busy}
+          onCancel={editing ? () => setEditing(null) : undefined}
+          onSubmit={(tx) =>
+            run(async () => {
+              if (editing) await call(`/api/portfolios/${pid}/transactions/${editing.id}`, "PUT", tx);
+              else await call(`/api/portfolios/${pid}/transactions`, "POST", tx);
+              setEditing(null);
+            })
+          }
+        />
+      </Card>
+
+      {s?.priceOnly.length ? <PriceOnlyHoldings rows={s.priceOnly} busy={busy} onEdit={(id) => edit(view.transactions.find((t) => t.id === id)!)} onRemove={remove} /> : null}
+
+      {s && sized.length ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Stat label="שווי התיק" value={fmtMoney(s.totalMarketValue)} />
           <Stat label="עלות (פוזיציות פתוחות)" value={fmtMoney(s.totalCostBasis)} />
@@ -104,11 +141,11 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      {sized.length || !s?.priceOnly.length ? <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="אחזקות" subtitle="פוזיציות פתוחות (לפי FIFO)." />
           {!s || !s.positions.length ? (
-            <EmptyState title="אין פוזיציות פתוחות" description="הוסף עסקת קנייה בטופס שלמטה." />
+            <EmptyState title="עוד אין מניות בתיק" description="הוסיפו מניה בטופס שלמעלה." />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
@@ -170,26 +207,9 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
             <p className="text-xs text-muted">אין פוזיציות עם מחיר.</p>
           )}
         </Card>
-      </div>
+      </div> : null}
 
-      <Card>
-        <CardHeader title={editing ? "עריכת עסקה" : "הוספת עסקה"} subtitle={demoMode ? "מצב דמו: השתמש בטיקרים שמתחילים ב-X- (למשל X-CHIP) כדי שיהיה מחיר לפוזיציות." : "השתמש בטיקר של הבורסה. הזן כמויות מותאמות לפיצולים."} />
-        <TransactionForm
-          key={editing?.id ?? "new"}
-          initial={editing}
-          busy={busy}
-          onCancel={editing ? () => setEditing(null) : undefined}
-          onSubmit={(tx) =>
-            run(async () => {
-              if (editing) await call(`/api/portfolios/${pid}/transactions/${editing.id}`, "PUT", tx);
-              else await call(`/api/portfolios/${pid}/transactions`, "POST", tx);
-              setEditing(null);
-            })
-          }
-        />
-      </Card>
-
-      <Card>
+      {sized.length ? <Card>
         <CardHeader title="עסקאות" subtitle={`${view.transactions.length} עסקאות רשומות`} />
         {!view.transactions.length ? (
           <EmptyState title="עדיין אין עסקאות" />
@@ -216,12 +236,12 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
                       <Badge tone={t.type === "buy" ? "up" : "down"}>{t.type === "buy" ? "קנייה" : "מכירה"}</Badge>
                     </td>
                     <td className="py-1.5 font-mono">{t.symbol}</td>
-                    <td className="tabular py-1.5 text-end">{t.quantity}</td>
+                    <td className="tabular py-1.5 text-end">{t.quantity ?? "לא צוינה"}</td>
                     <td className="tabular py-1.5 text-end">{fmtMoney(t.price)}</td>
                     <td className="tabular py-1.5 text-end">{fmtMoney(t.fee)}</td>
                     <td className="max-w-[12rem] truncate py-1.5 text-xs text-muted">{t.note}</td>
                     <td className="py-1.5 text-end">
-                      <button type="button" className="text-xs text-accent hover:underline" onClick={() => setEditing(t)} disabled={busy}>
+                      <button type="button" className="text-xs text-accent hover:underline" onClick={() => edit(t)} disabled={busy}>
                         עריכה
                       </button>
                       <button
@@ -229,7 +249,7 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
                         className="ms-3 text-xs text-down hover:underline"
                         disabled={busy}
                         onClick={() => {
-                          if (window.confirm(`למחוק את ה${t.type === "buy" ? "קנייה" : "מכירה"} של ${t.quantity} ${t.symbol} מתאריך ${t.date}?`)) run(() => call(`/api/portfolios/${pid}/transactions/${t.id}`, "DELETE"));
+                          if (window.confirm(`למחוק את ה${t.type === "buy" ? "קנייה" : "מכירה"} של ${t.symbol} מתאריך ${t.date}?`)) run(() => call(`/api/portfolios/${pid}/transactions/${t.id}`, "DELETE"));
                         }}
                       >
                         מחיקה
@@ -241,7 +261,7 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
             </table>
           </div>
         )}
-      </Card>
+      </Card> : null}
     </div>
   );
 }
@@ -264,66 +284,47 @@ function CreatePortfolio({ onCreate, busy }: { onCreate: (name: string) => void;
   );
 }
 
-function TransactionForm({ initial, onSubmit, onCancel, busy }: { initial: Tx | null; onSubmit: (tx: Record<string, unknown>) => void; onCancel?: () => void; busy: boolean }) {
-  const today = new Date().toISOString().slice(0, 10);
+/** Stocks added with a purchase price only: no share count, so only the percent change is known. */
+function PriceOnlyHoldings({ rows, busy, onEdit, onRemove }: { rows: PriceOnlyHolding[]; busy: boolean; onEdit: (id: string) => void; onRemove: (row: PriceOnlyHolding) => void }) {
   return (
-    <form
-      className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        onSubmit({
-          symbol: String(fd.get("symbol")).trim().toUpperCase(),
-          type: fd.get("type"),
-          quantity: Number(fd.get("quantity")),
-          price: Number(fd.get("price")),
-          fee: Number(fd.get("fee") || 0),
-          date: fd.get("date"),
-          note: String(fd.get("note") || "") || null,
-        });
-      }}
-    >
-      <label className="text-xs text-muted">
-        סוג
-        <select name="type" defaultValue={initial?.type ?? "buy"} className={`${inputClass} mt-1`}>
-          <option value="buy">קנייה</option>
-          <option value="sell">מכירה</option>
-        </select>
-      </label>
-      <label className="text-xs text-muted">
-        סימול
-        <input name="symbol" required defaultValue={initial?.symbol ?? ""} maxLength={10} className={`${inputClass} mt-1 uppercase`} />
-      </label>
-      <label className="text-xs text-muted">
-        כמות
-        <input name="quantity" type="number" step="any" min="0" required defaultValue={initial?.quantity ?? ""} className={`${inputClass} mt-1`} />
-      </label>
-      <label className="text-xs text-muted">
-        מחיר (דולר)
-        <input name="price" type="number" step="any" min="0" required defaultValue={initial?.price ?? ""} className={`${inputClass} mt-1`} />
-      </label>
-      <label className="text-xs text-muted">
-        עמלה (דולר)
-        <input name="fee" type="number" step="any" min="0" defaultValue={initial?.fee ?? 0} className={`${inputClass} mt-1`} />
-      </label>
-      <label className="text-xs text-muted">
-        תאריך העסקה
-        <input name="date" type="date" required max={today} defaultValue={initial?.date ?? today} className={`${inputClass} mt-1`} />
-      </label>
-      <label className="text-xs text-muted">
-        הערה
-        <input name="note" maxLength={500} defaultValue={initial?.note ?? ""} className={`${inputClass} mt-1`} />
-      </label>
-      <div className="flex items-end gap-2">
-        <button type="submit" className={buttonClass} disabled={busy}>
-          {initial ? "שמירה" : "הוספה"}
-        </button>
-        {onCancel ? (
-          <button type="button" className={ghostButtonClass} onClick={onCancel}>
-            ביטול
-          </button>
-        ) : null}
+    <Card>
+      <CardHeader title="המניות שלי" subtitle="רווח או הפסד באחוזים מאז הקנייה. כדי לראות גם שווי ורווח בדולרים, אפשר להוסיף כמות." />
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="price-only-holdings">
+          <thead className="text-start text-[11px] uppercase tracking-wide text-muted">
+            <tr>
+              <th className="py-1.5">מניה</th>
+              <th className="py-1.5 text-end">מחיר קנייה</th>
+              <th className="py-1.5 text-end">מחיר עכשיו</th>
+              <th className="py-1.5 text-end">רווח/הפסד</th>
+              <th className="py-1.5" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-t border-border">
+                <td className="py-1.5">
+                  <Link href={`/stocks/${encodeURIComponent(r.symbol)}`} className="font-mono font-semibold hover:text-accent">
+                    {r.symbol}
+                  </Link>
+                  {r.sector ? <div className="text-[11px] text-muted">{sectorLabel(r.sector)}</div> : null}
+                </td>
+                <td className="tabular py-1.5 text-end">{fmtMoney(r.buyPrice)}</td>
+                <td className="tabular py-1.5 text-end">{r.price != null ? fmtMoney(r.price) : "אין מחיר כרגע"}</td>
+                <td className="py-1.5 text-end">{r.changePct != null ? <Change value={r.changePct * 100} /> : null}</td>
+                <td className="py-1.5 text-end">
+                  <button type="button" className="text-xs text-accent hover:underline" onClick={() => onEdit(r.id)} disabled={busy}>
+                    עריכה
+                  </button>
+                  <button type="button" className="ms-3 text-xs text-down hover:underline" onClick={() => onRemove(r)} disabled={busy}>
+                    הסרה
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </form>
+    </Card>
   );
 }

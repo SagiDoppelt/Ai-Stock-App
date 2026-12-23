@@ -59,6 +59,19 @@ describe("portfolio valuation", () => {
     expect(s.totalReturnPct).toBeNull();
     expect(s.warnings.some((w) => w.includes("BBB"))).toBe(true);
   });
+  it("reports purchases without a quantity as a percent change only, outside all totals", () => {
+    const unsized = tx({ id: "q", symbol: "CCC", type: "buy", quantity: null, price: 80, date: "2024-01-01" });
+    const withIt = valuePortfolio([...txs, unsized], { AAA: 150, BBB: 50, CCC: 100 }, { CCC: "Tech" });
+    const { priceOnly, ...rest } = withIt;
+    const { priceOnly: none, ...before } = valuePortfolio(txs, { AAA: 150, BBB: 50 });
+    expect(rest).toEqual(before);
+    expect(none).toEqual([]);
+    expect(priceOnly).toEqual([{ id: "q", symbol: "CCC", buyPrice: 80, date: "2024-01-01", price: 100, changePct: 0.25, sector: "Tech" }]);
+    expect(valuePortfolio([unsized], {}).priceOnly[0]).toMatchObject({ price: null, changePct: null });
+  });
+  it("does not accept a sale without a quantity", () => {
+    expect(() => buildPositions([tx({ type: "sell", quantity: null, price: 1, date: "2024-01-01" })])).toThrow(PortfolioError);
+  });
   it("handles a user with no transactions", () => {
     const s = valuePortfolio([], {});
     expect(s.positions).toHaveLength(0);

@@ -241,7 +241,7 @@ export async function clearDismissedTopics(db: Db, userId: string) {
   await db.delete(s.topicSuggestions).where(and(eq(s.topicSuggestions.userId, userId), eq(s.topicSuggestions.status, "dismissed")));
 }
 
-/** All symbols held (quantity > 0) across the user's portfolios. */
+/** All symbols held (shares left, or bought without a stated quantity) across the user's portfolios. */
 export async function heldSymbols(db: Db, userId: string): Promise<string[]> {
   const ports = await db.select({ id: s.portfolios.id }).from(s.portfolios).where(eq(s.portfolios.userId, userId));
   if (!ports.length) return [];
@@ -250,8 +250,13 @@ export async function heldSymbols(db: Db, userId: string): Promise<string[]> {
     .from(s.transactions)
     .where(inArray(s.transactions.portfolioId, ports.map((p) => p.id)));
   const qty = new Map<string, number>();
-  for (const t of txs) qty.set(t.symbol, (qty.get(t.symbol) ?? 0) + (t.type === "buy" ? t.quantity : -t.quantity));
-  return [...qty.entries()].filter(([, q]) => q > 1e-9).map(([sym]) => sym).sort();
+  const held = new Set<string>();
+  for (const t of txs) {
+    if (t.quantity == null) held.add(t.symbol);
+    else qty.set(t.symbol, (qty.get(t.symbol) ?? 0) + (t.type === "buy" ? t.quantity : -t.quantity));
+  }
+  for (const [sym, q] of qty) if (q > 1e-9) held.add(sym);
+  return [...held].sort();
 }
 
 /** Every symbol held by any user (for the scheduled content refresh only; returns symbols, never who holds them). */

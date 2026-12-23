@@ -1,3 +1,4 @@
+import { PriceOnlyList } from "@/components/portfolio/price-only-list";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -264,7 +265,7 @@ async function PortfolioSnapshot() {
     return (
       <Card>
         <CardHeader title="תמונת מצב של התיק" />
-        <EmptyState title="עדיין אין תיק" description="צור תיק והוסף את העסקה הראשונה שלך." action={<ButtonLink href="/portfolio">פתיחת תיק</ButtonLink>} />
+        <EmptyState title="עדיין אין תיק" description="הוסיפו את המניה הראשונה: רק שם ומחיר קנייה." action={<ButtonLink href="/portfolio">הוספת מניה</ButtonLink>} />
       </Card>
     );
   const s = view.summary;
@@ -273,7 +274,8 @@ async function PortfolioSnapshot() {
       <CardHeader title="תמונת מצב של התיק" subtitle={view.selected.name} action={<ButtonLink href="/portfolio" variant="ghost">פתיחה</ButtonLink>} />
       {s ? (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <PriceOnlyList rows={s.priceOnly} />
+          {s.positions.length || !s.priceOnly.length ? <><div className="grid grid-cols-2 gap-2">
             <Stat label="שווי" value={fmtMoney(s.totalMarketValue)} />
             <Stat label="רווח/הפסד לא ממומש" value={<span className={(s.unrealizedPnl ?? 0) >= 0 ? "text-up" : "text-down"}>{fmtMoney(s.unrealizedPnl)}</span>} />
             <Stat label="תשואה כוללת" value={fmtPct(s.totalReturnPct, 2, true)} />
@@ -296,7 +298,7 @@ async function PortfolioSnapshot() {
                 <span className="tabular text-muted">{fmtPct(x.weight)}</span>
               </li>
             ))}
-          </ul>
+          </ul></> : null}
         </>
       ) : (
         <ErrorState message={view.priceError ?? "לא ניתן היה לחשב את שווי התיק."} />

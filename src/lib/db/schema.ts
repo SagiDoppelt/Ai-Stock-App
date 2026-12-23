@@ -133,7 +133,8 @@ export const transactions = pgTable(
       .references(() => portfolios.id, { onDelete: "cascade" }),
     symbol: text("symbol").notNull(),
     type: text("type", { enum: ["buy", "sell"] }).notNull(),
-    quantity: doublePrecision("quantity").notNull(),
+    /** Null when the user entered only a stock and a purchase price. Never guessed. */
+    quantity: doublePrecision("quantity"),
     price: doublePrecision("price").notNull(),
     fee: doublePrecision("fee").notNull().default(0),
     tradeDate: date("trade_date").notNull(),

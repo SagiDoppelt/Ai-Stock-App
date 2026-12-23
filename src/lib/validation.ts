@@ -12,15 +12,23 @@ export const isoDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "יש להשתמש בפורמט YYYY-MM-DD")
   .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "תאריך לא תקין");
 
-export const transactionSchema = z.object({
-  symbol: symbolSchema,
-  type: z.enum(["buy", "sell"]),
-  quantity: z.coerce.number().positive("הכמות חייבת להיות חיובית").max(1e9),
-  price: z.coerce.number().min(0, "המחיר לא יכול להיות שלילי").max(1e7),
-  fee: z.coerce.number().min(0).max(1e6).default(0),
-  date: isoDateSchema.refine((d) => d <= new Date(Date.now() + 86400000).toISOString().slice(0, 10), "תאריך העסקה לא יכול להיות בעתיד"),
-  note: z.string().trim().max(500).nullish(),
-});
+const positiveNumber = z.coerce.number().positive("הכמות חייבת להיות חיובית").max(1e9);
+
+export const transactionSchema = z
+  .object({
+    symbol: symbolSchema,
+    type: z.enum(["buy", "sell"]).default("buy"),
+    /** Null or missing = the user did not say how many shares. */
+    quantity: z.union([z.null(), positiveNumber]).default(null),
+    price: z.coerce.number().min(0, "המחיר לא יכול להיות שלילי").max(1e7),
+    fee: z.coerce.number().min(0).max(1e6).default(0),
+    date: isoDateSchema
+      .refine((d) => d <= new Date(Date.now() + 86400000).toISOString().slice(0, 10), "תאריך העסקה לא יכול להיות בעתיד")
+      .default(() => new Date().toISOString().slice(0, 10)),
+    note: z.string().trim().max(500).nullish(),
+  })
+  .refine((t) => t.quantity != null || t.price > 0, { path: ["price"], message: "יש להזין מחיר קנייה גדול מאפס" })
+  .refine((t) => t.quantity != null || t.type === "buy", { path: ["quantity"], message: "כדי לרשום מכירה צריך להזין כמות" });
 
 export const nameSchema = z.object({ name: z.string().trim().min(1, "חובה להזין שם").max(60) });
 

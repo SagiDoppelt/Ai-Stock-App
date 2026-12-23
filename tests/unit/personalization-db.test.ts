@@ -175,7 +175,8 @@ describe("holdings for personalization", () => {
     await repo.addTransaction(db, "alice", p.id, { symbol: "NVDA", type: "buy", quantity: 10, price: 100, fee: 0, date: "2025-01-02" });
     await repo.addTransaction(db, "alice", p.id, { symbol: "AMD", type: "buy", quantity: 5, price: 100, fee: 0, date: "2025-01-02" });
     await repo.addTransaction(db, "alice", p.id, { symbol: "AMD", type: "sell", quantity: 5, price: 120, fee: 0, date: "2025-02-02" });
-    expect(await prepo.heldSymbols(db, "alice")).toEqual(["NVDA"]);
+    await repo.addTransaction(db, "alice", p.id, { symbol: "TSM", type: "buy", quantity: null, price: 100, fee: 0, date: "2025-01-02" });
+    expect(await prepo.heldSymbols(db, "alice")).toEqual(["NVDA", "TSM"]);
     expect(await prepo.heldSymbols(db, "bob")).toEqual([]);
   });
 });

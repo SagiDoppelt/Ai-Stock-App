@@ -6,41 +6,15 @@
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { SymbolSearchResult } from "@/lib/types/market";
+import { useSymbolSearch } from "@/components/use-symbol-search";
 
 export function SearchBar() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<SymbolSearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { results, error, loading } = useSymbolSearch(q);
   const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const term = q.trim();
-    if (term.length < 1) return;
-    const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "החיפוש נכשל");
-        setResults(json.results ?? []);
-        setError(json.warning ?? null);
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") setError((e as Error).message);
-      } finally {
-        setLoading(false);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [q]);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {

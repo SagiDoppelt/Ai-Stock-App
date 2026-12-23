@@ -1,0 +1,1 @@
+ALTER TABLE "transactions" ALTER COLUMN "quantity" DROP NOT NULL;

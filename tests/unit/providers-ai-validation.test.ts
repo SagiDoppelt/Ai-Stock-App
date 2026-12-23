@@ -58,6 +58,11 @@ describe("validation", () => {
   });
   it("validates transactions", () => {
     expect(transactionSchema.parse({ symbol: "aapl", type: "buy", quantity: "2", price: "100", date: "2024-01-02" })).toMatchObject({ symbol: "AAPL", quantity: 2, fee: 0 });
+    const today = new Date().toISOString().slice(0, 10);
+    expect(transactionSchema.parse({ symbol: "nvda", price: 120 })).toMatchObject({ symbol: "NVDA", type: "buy", quantity: null, price: 120, fee: 0, date: today });
+    expect(() => transactionSchema.parse({ symbol: "NVDA", price: 0 })).toThrow();
+    expect(() => transactionSchema.parse({ symbol: "NVDA", type: "sell", price: 120 })).toThrow();
+    expect(() => transactionSchema.parse({ symbol: "NVDA", price: 120, quantity: "" })).toThrow();
     expect(() => transactionSchema.parse({ symbol: "AAPL", type: "buy", quantity: -1, price: 1, date: "2024-01-01" })).toThrow();
     expect(() => transactionSchema.parse({ symbol: "AAPL", type: "short", quantity: 1, price: 1, date: "2024-01-01" })).toThrow();
     expect(() => transactionSchema.parse({ symbol: "AAPL", type: "buy", quantity: 1, price: 1, date: "2999-01-01" })).toThrow();

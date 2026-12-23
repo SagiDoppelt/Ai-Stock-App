@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "התיק שלי" };
 export default function PortfolioPage(props: PageProps<"/portfolio">) {
   return (
     <>
-      <PageHeader title="התיק שלי" subtitle="מעקב אחר האחזקות לפי העסקאות שהזנתם. השווי מחושב לפי המחירים העדכניים הזמינים, ולא מתבצע שום מסחר." />
+      <PageHeader title="התיק שלי" subtitle="כאן רואים איך המניות שלכם מתקדמות מאז הקנייה. האפליקציה לא מבצעת מסחר." />
       <Suspense fallback={<Skeleton className="h-[480px]" />}>
         <Content searchParams={props.searchParams} />
       </Suspense>

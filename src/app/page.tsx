@@ -1,3 +1,4 @@
+import { PriceOnlyList } from "@/components/portfolio/price-only-list";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -137,7 +138,7 @@ async function Home() {
 
 function PortfolioSummaryCard({ view }: { view: Awaited<ReturnType<typeof getPortfolioView>> }) {
   const s = view.summary;
-  if (!view.selected || !s || !s.positions.length) {
+  if (!view.selected || !s || (!s.positions.length && !s.priceOnly.length)) {
     return (
       <Card>
         <CardHeader title="התיק שלי" />
@@ -153,7 +154,8 @@ function PortfolioSummaryCard({ view }: { view: Awaited<ReturnType<typeof getPor
   return (
     <Card>
       <CardHeader title="התיק שלי" subtitle={view.selected.name} action={<ButtonLink href="/portfolio" variant="ghost">לתיק</ButtonLink>} />
-      <dl className="grid grid-cols-2 gap-3 text-sm">
+      <PriceOnlyList rows={s.priceOnly} />
+      {open.length ? <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-xs text-muted">שווי נוכחי</dt>
           <dd className="tabular text-lg font-semibold">{fmtMoney(s.totalMarketValue)}</dd>
@@ -172,7 +174,7 @@ function PortfolioSummaryCard({ view }: { view: Awaited<ReturnType<typeof getPor
           <dt className="text-xs text-muted">אחזקות</dt>
           <dd className="tabular">{open.length}</dd>
         </div>
-      </dl>
+      </dl> : null}
       {s.largestWeight != null ? <p className="mt-2 text-xs text-muted">הפוזיציה הגדולה: {fmtPct(s.largestWeight)} מהתיק</p> : null}
       {missing.length ? <p className="mt-2 text-xs text-warn">אין מחיר עדכני עבור {missing.join(", ")}, ולכן השווי שלהן לא נכלל.</p> : null}
     </Card>

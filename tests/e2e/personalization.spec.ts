@@ -36,16 +36,15 @@ test("personalised feed learns from feedback and suggests adjacent topics", asyn
   await page.getByRole("button", { name: "יצירת חשבון", exact: true }).click();
   await expect(page).toHaveURL(/\/portfolio$/);
 
-  // 2. Add NVDA to the portfolio (price entered by the user; no market price is invented).
-  await page.getByRole("button", { name: "יצירה" }).click();
+  // 2. Add NVDA to the portfolio: just the stock and the purchase price.
   await page.locator('input[name="symbol"]').fill("NVDA");
-  await page.locator('input[name="quantity"]').fill("10");
+  await expect(page.locator('input[name="quantity"]')).toBeHidden();
   await page.locator('input[name="price"]').fill("120");
   await page.getByRole("button", { name: "הוספה", exact: true }).click();
   await expect(page.getByRole("cell", { name: "NVDA" }).first()).toBeVisible();
   const { portfolios } = await (await page.request.get("/api/portfolios")).json();
   const txs = await (await page.request.get(`/api/portfolios/${portfolios[0].id}/transactions`)).json();
-  expect(JSON.stringify(txs)).toContain("NVDA");
+  expect(txs.transactions).toMatchObject([{ symbol: "NVDA", price: 120, quantity: null, type: "buy" }]);
 
   // 3. Select AI and Semiconductors as interests.
   await page.goto("/interests");
