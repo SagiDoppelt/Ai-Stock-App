@@ -1,195 +1,197 @@
 # StockScope AI
 
-מלווה השקעות אישי בעברית: תיק, תחומי עניין, פיד חדשות שלומד מהמשוב שלך, הסברי AI קצרים ועוזר שאפשר לדבר איתו.
+A personal investing companion: a portfolio, interests, a news feed that learns from your feedback, short AI explanations, and an assistant you can chat with. The app's interface is in Hebrew (right to left).
 
-**ארבעת האזורים הראשיים**
+**The four main areas** (Hebrew names as they appear in the app)
 
-- **בשבילך:** סיכום התיק, עדכונים חשובים והפיד האישי.
-- **התיק שלי:** מוסיפים מניה עם שני שדות בלבד: איזו מניה ובאיזה מחיר קנית.
-- **גילוי:** חיפוש חברות, נושאים ותעשיות.
-- **תחומי העניין שלי:** מה מעניין אותך, ומה האתר למד מהסימונים כן / לא / דלג.
+- **For you (בשבילך):** portfolio summary, important updates and your personal feed.
+- **My portfolio (התיק שלי):** add a stock with just two fields: which stock, and the price you paid.
+- **Explore (גילוי):** search companies, topics and industries.
+- **My interests (תחומי העניין שלי):** what you care about, and what the app has learned from your yes / no / skip feedback.
 
-בכל מסך יש כפתור **"שאל את העוזר"**. כלי המחקר (סקירת שוק, הזדמנויות, סינון, ניתוח טכני ופונדמנטלי, דוחות, רשימת מעקב) נמצאים תחת "כלים מתקדמים". האתר מותאם לטלפון ואפשר להתקין אותו במסך הבית.
+Every screen has an **"Ask the assistant"** button. The research tools (market overview, opportunities, screener, technical and fundamental analysis, reports, watchlist) are under "Advanced tools". The site works on phones and can be installed on the home screen.
 
-> **אין באפליקציה המלצות השקעה.** כל "הזדמנות" היא תוצאה של כללים קבועים על נתונים, עם ראיות וסיכונים. ההחלטה שלך.
+> **The app does not give investment advice.** Every "opportunity" is the output of fixed rules applied to data, shown with its evidence and risks. The decision is yours.
 
-## הפעלה מקומית (שתי דקות, בלי מפתחות)
+## Run locally (two minutes, no keys needed)
 
 ```bash
 npm install
 npm run dev
 ```
 
-פתח את http://localhost:3000. בלי מפתחות האפליקציה עובדת ב**מצב דמו**: חברות בדיוניות שהטיקר שלהן מתחיל ב-`X-` (למשל `X-CHIP`), ומופיע באנר "מצב דמו". מסד הנתונים המקומי (PGlite) נשמר בתיקיית המשתמש, ב-`~/.stockscope/pglite`, מחוץ לפרויקט, כי תיקיות מסונכרנות עלולות לנעול את הקבצים שלו. מסד קיים ב-`.data/pglite` מועתק לשם בהפעלה הראשונה, והמקור נשאר במקומו.
+Open http://localhost:3000. Without keys the app runs in **demo mode**: fictional companies whose tickers start with `X-` (such as `X-CHIP`), with a demo banner. The local database (PGlite) is stored in your user folder at `~/.stockscope/pglite`, outside the project, because synced folders can lock its files. An existing database in `.data/pglite` is copied there on first run, and the original stays in place.
 
-**אל תשים את הפרויקט או את מסד הנתונים בתיקייה מסונכרנת** (OneDrive, Dropbox). הסנכרון מפריע לשרת הפיתוח ולמסד. מיקום אחר למסד: `PGLITE_DIR`. רק תהליך אחד יכול לפתוח את המסד המקומי בכל רגע, אז מריצים שרת אחד.
+**Do not keep the project or the database in a synced folder** (OneDrive, Dropbox). Syncing interferes with the dev server and the database. Use `PGLITE_DIR` to store the database elsewhere. Only one process can open the local database at a time, so run a single server.
 
-כדי להשתמש בנתונים אמיתיים, העתק את `.env.example` ל-`.env.local` ומלא את המפתחות (ראה "שירותים ועלויות" בהמשך).
+To use real data, copy `.env.example` to `.env.local` and fill in the keys (see [Services and costs](#services-and-costs)).
 
-## משתני סביבה
+## Environment variables
 
-הכול לא חובה בהרצה מקומית. הסבר לכל משתנה נמצא ב-`.env.example`. ערכים שומרים רק ב-`.env.local` או בהגדרות השרת, אף פעם לא ב-git.
+All are optional for local use. Each one is explained in `.env.example`. Keep values only in `.env.local` or in your host's settings, never in git.
 
-| קבוצה | משתנים |
+| Group | Variables |
 |---|---|
-| נתוני שוק | `FINNHUB_API_KEY`, `FMP_API_KEY`, `FMP_DAILY_LIMIT`, `FINNHUB_PER_MINUTE`, `SEC_USER_AGENT`, `DATA_MODE`, `TRACKED_SYMBOLS` |
+| Market data | `FINNHUB_API_KEY`, `FMP_API_KEY`, `FMP_DAILY_LIMIT`, `FINNHUB_PER_MINUTE`, `SEC_USER_AGENT`, `DATA_MODE`, `TRACKED_SYMBOLS` |
 | AI | `ANTHROPIC_API_KEY`, `AI_PROVIDER`, `AI_MODEL` |
-| מכסות AI | `ASSISTANT_DAILY_LIMIT`, `ASSISTANT_GLOBAL_DAILY_LIMIT`, `AI_EXPLAIN_DAILY_LIMIT`, `AI_EXPLAIN_GLOBAL_DAILY_LIMIT` |
-| מסד נתונים | `DATABASE_URL` (חובה בייצור), `PGLITE_DIR` |
-| משתמשים | `BETTER_AUTH_SECRET` (חובה בייצור), `BETTER_AUTH_URL`, `ALLOWED_EMAILS`, `ALLOW_SIGNUP` |
-| משימות מתוזמנות | `CRON_SECRET` |
+| AI limits | `ASSISTANT_DAILY_LIMIT`, `ASSISTANT_GLOBAL_DAILY_LIMIT`, `AI_EXPLAIN_DAILY_LIMIT`, `AI_EXPLAIN_GLOBAL_DAILY_LIMIT` |
+| Database | `DATABASE_URL` (required in production), `PGLITE_DIR` |
+| Users | `BETTER_AUTH_SECRET` (required in production), `BETTER_AUTH_URL`, `ALLOWED_EMAILS`, `ALLOW_SIGNUP` |
+| Scheduled jobs | `CRON_SECRET` |
 
-## פקודות
+## Commands
 
-| פקודה | מה היא עושה |
+| Command | What it does |
 |---|---|
-| `npm run dev` | שרת פיתוח |
-| `npm run build` / `npm start` | בנייה והרצה בייצור |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
-| `npm run typecheck` | בדיקת TypeScript |
-| `npm test` | בדיקות יחידה (Vitest) |
-| `npm run test:e2e` | בדיקות E2E (Playwright, במצב דמו עם מסד נתונים זמני) |
-| `npm run db:generate` | יצירת מיגרציה אחרי שינוי ב-`src/lib/db/schema.ts` |
-| `npm run db:migrate` | הרצת מיגרציות על `DATABASE_URL` (ייצור) |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | E2E tests (Playwright, demo mode with a temporary database) |
+| `npm run db:generate` | Create a migration after changing `src/lib/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations to `DATABASE_URL` (production) |
 
-## המסכים
+## Screens
 
-| נתיב | מסך |
+| Path | Screen |
 |---|---|
-| `/` | **בשבילך**: סיכום התיק, עדכונים חשובים על האחזקות, הפיד האישי עם "למה זה מוצג לי" ומשוב, נושאים מוצעים וחברות לבדיקה |
-| `/portfolio` | **התיק שלי**: הוספת מניה עם מחיר קנייה בלבד (כמות, תאריך ועמלה לא חובה), עריכה ומחיקה, שווי, רווח/הפסד, חלוקה לסקטורים, עדכונים על החברות בתיק |
-| `/explore` | **גילוי**: חיפוש חברות, נושאים, תעשיות, חדשות ודוחות אחרונים |
-| `/interests` | **תחומי העניין שלי**: נושאים, תחומים חופשיים, תיאור במילים, מה נלמד מהמשוב (עם איפוס), הצעות |
-| `/market` | סקירת שוק (לוח הבקרה הקודם), כלי מתקדם |
-| `/opportunities` | מנוע ההזדמנויות: סינון לפי מקור (דוחות, טכני, פונדמנטלי, גיאופוליטי) |
-| `/news` | חדשות שוק עם סיווג קטגוריה, סקטורים ואמינות מקור |
-| `/discover` | סינון מניות (צמיחת EPS והכנסות, חוב להון, מכפיל רווח עתידי) |
-| `/stocks/[symbol]` | עמוד מניה מלא: גרף, מדדים, צמיחה, דוחות כספיים, סגמנטים, ניתוח טכני, ציון מחקר |
-| `/fundamentals` | ניתוח פונדמנטלי |
-| `/technical` | ניתוח טכני: RSI, MACD, CCI, תבניות, נפח |
-| `/reports` | דוחות טרום פתיחה ואחרי סגירה |
-| `/watchlist` | רשימות מעקב, דורש התחברות |
-| `/assistant` | העוזר: שאלות ופעולות פשוטות בצ'אט, דורש התחברות. זמין גם בכפתור "שאל את העוזר" בכל מסך |
-| `/settings` | העדפות משתמש ומצב ספקי הנתונים |
+| `/` | **For you**: portfolio summary, important updates on holdings, the personal feed with "why am I seeing this" and feedback, suggested topics and companies to look at |
+| `/portfolio` | **My portfolio**: add a stock with only its purchase price (quantity, date and fee are optional), edit and delete, value, profit/loss, sector allocation, updates on companies you hold |
+| `/explore` | **Explore**: company search, topics, industries, latest news and reports |
+| `/interests` | **My interests**: topics, free-form interests, a description in your own words, what was learned from feedback (with reset), suggestions |
+| `/market` | Market overview (the previous dashboard), an advanced tool |
+| `/opportunities` | Opportunity engine, filtered by source (earnings, technical, fundamental, geopolitical) |
+| `/news` | Market news with category, sectors and source reliability |
+| `/discover` | Stock screener (EPS and revenue growth, debt to equity, forward P/E) |
+| `/stocks/[symbol]` | Full stock page: chart, metrics, growth, financial statements, segments, technical analysis, research score |
+| `/fundamentals` | Fundamental analysis |
+| `/technical` | Technical analysis: RSI, MACD, CCI, patterns, volume |
+| `/reports` | Pre-market and post-market reports |
+| `/watchlist` | Watchlists, sign-in required |
+| `/assistant` | The assistant: questions and simple actions in a chat, sign-in required. Also available from the button on every screen |
+| `/settings` | User preferences and data provider status |
 
-## התאמה אישית
+## Personalization
 
-- **מודל נושאים** (`src/lib/personalization/topics.ts`): 19 נושאים, מילות מפתח בעברית ובאנגלית, קשרים בין נושאים עם הסבר, ומיפוי חברות לנושאים.
-- **צינור תוכן** (`src/lib/content/model.ts`, `src/lib/services/content-service.ts`): חדשות שוק וחברה, דיווחי SEC, תנועות מחיר חריגות (5% ומעלה) ודוחות רבעוניים חדשים לחברות בתיק. נרמול, סיווג, הסרת כפילויות ושמירה ב-`content_items`. רענון לפי דרישה (פעם ב-10 דקות לכל היותר) ו-cron יומי ב-`/api/cron/content`.
-- **דירוג** (`src/lib/personalization/ranking.ts`): תחומי עניין 35%, תיק 25%, משוב 25%, חשיבות ועדכניות 15%. משקלים התחלתיים, ניתנים לשינוי ב-`DEFAULT_RANKING_CONFIG`. כל חמישי פריט שמור לתוכן גילוי. עדכונים מהותיים על אחזקות מוצגים בנפרד.
-- **למידה** (`src/lib/personalization/learning.ts`): מונה חיובי ושלילי לכל נושא וחברה. משקל = (חיובי − שלילי) / (חיובי + שלילי + 3), כך שסימון שלילי אחד נותן −0.25 ולא מוחק נושא. שינוי וביטול משוב מחסירים בדיוק את מה שנוסף.
-- **גילוי נושאים** (`src/lib/personalization/discovery.ts`): נושאים קרובים לתחומי העניין, לתיק ולמה שסומן כרלוונטי, עם הסבר. שום נושא לא נוסף בלי אישור.
-- הדירוג, הלמידה וחישובי התיק הם חישוב רגיל ולא תלויים ב-AI.
+- **Topic model** (`src/lib/personalization/topics.ts`): 19 topics, keywords in Hebrew and English, explained links between topics, and a mapping of companies to topics.
+- **Content pipeline** (`src/lib/content/model.ts`, `src/lib/services/content-service.ts`): market and company news, SEC filings, unusual price moves (5% or more) and new quarterly reports for companies you hold. Items are normalized, classified, deduplicated and stored in `content_items`. Refreshed on demand (at most every 10 minutes) and by a daily cron at `/api/cron/content`.
+- **Ranking** (`src/lib/personalization/ranking.ts`): interests 35%, portfolio 25%, feedback 25%, importance and recency 15%. These are starting weights, adjustable in `DEFAULT_RANKING_CONFIG`. Every fifth item is reserved for discovery. Material updates on holdings are shown separately.
+- **Learning** (`src/lib/personalization/learning.ts`): a positive and a negative counter for each topic and company. Weight = (positive − negative) / (positive + negative + 3), so a single negative mark gives −0.25 and does not remove a topic. Changing or undoing feedback subtracts exactly what was added.
+- **Topic discovery** (`src/lib/personalization/discovery.ts`): topics close to your interests, your portfolio and what you marked as relevant, with an explanation. No topic is added without your approval.
+- Ranking, learning and portfolio calculations are ordinary code and do not depend on AI.
 
-## הסברי AI
+## AI explanations
 
-לידיעות, מניות, הזדמנויות ודוחות (`src/lib/ai`). כל הסבר בנוי אותו דבר: תגית חיובי / שלילי / ניטרלי, שורה תחתונה אחת, עד 3 עובדות ומה לעקוב. ה-AI מקבל רק את המקור ואת הנתונים שהאתר חישב, והוא מונחה לא להמציא מספרים, לא להמליץ לקנות או למכור, ולומר כשאין השפעה ברורה. השימוש דורש התחברות, ויש מכסה יומית. בלי מפתח AI שאר האתר עובד כרגיל.
+Available for news items, stocks, opportunities and reports (`src/lib/ai`). Every explanation has the same shape: a positive / negative / neutral label, one bottom line, up to 3 facts, and what to watch. The AI receives only the source and the data the app calculated. It is instructed not to invent numbers, not to recommend buying or selling, and to say so when there is no clear impact. Sign-in is required and there is a daily limit. Without an AI key the rest of the site works as usual.
 
-## העוזר
+## The assistant
 
-עונה על שאלות על התיק, על מניות ועל העדכונים, ומבצע פעולות פשוטות: הוספה והסרה של מניה, מעקב אחרי נושא ורשימת מעקב.
+It answers questions about your portfolio, stocks and updates, and performs simple actions: adding and removing a stock, following a topic, and managing the watchlist.
 
+The code is in `src/lib/assistant`. The model runs in a loop on the server and uses the tools defined in `tools.ts`. The user ID always comes from the session, never from the model.
 
-הקוד ב-`src/lib/assistant`. המודל פועל בלולאה בשרת ומשתמש בכלים שמוגדרים ב-`tools.ts`. מזהה המשתמש מגיע תמיד מההתחברות ולא מהמודל.
+- **Changes need approval:** a tool that changes data only stores a proposal in `assistant_actions`. It runs only after you press approve (`/api/assistant/actions/[id]`), and at most once.
+- **Limits:** `ASSISTANT_DAILY_LIMIT` (30 messages per user per day) and `ASSISTANT_GLOBAL_DAILY_LIMIT` (100 for everyone), reset at midnight Israel time. Each answer uses up to 8 steps and up to 8,000 tokens per step.
+- **Privacy:** your questions, and the portfolio data and results the assistant needs for an answer, are sent to Anthropic. Conversations are stored in the database per user and can be deleted.
+- **Cost:** every message is billed to the site owner's Anthropic account. A short question we measured cost about 2 US cents; complex questions cost more.
+- **Tests:** the model is replaced by a mock, so there are no paid calls.
 
-- **שינויים רק באישור:** כלי שמשנה נתונים שומר הצעה בלבד ב-`assistant_actions`. היא מתבצעת רק אחרי לחיצה על אישור (`/api/assistant/actions/[id]`), ופעם אחת לכל היותר.
-- **מכסות:** `ASSISTANT_DAILY_LIMIT` (30 הודעות ביום למשתמש) ו-`ASSISTANT_GLOBAL_DAILY_LIMIT` (100 לכולם), עם איפוס בחצות שעון ישראל. בכל תשובה יש עד 8 שלבים ועד 8,000 טוקנים לשלב.
-- **פרטיות:** השאלות, נתוני התיק והתוצאות שהעוזר צריך לתשובה נשלחים ל-Anthropic. השיחות נשמרות במסד הנתונים לפי משתמש ואפשר למחוק אותן.
-- **עלות:** כל הודעה מחויבת בחשבון Anthropic של בעל האתר. שאלה קצרה שנמדדה עלתה כ-2 סנט, ושאלות מורכבות עולות יותר.
-- **בדיקות:** המודל מוחלף ב-mock, ואין קריאות בתשלום.
-
-## ארכיטקטורה
+## Architecture
 
 ```
 src/
-  app/                 מסכים (App Router) ו-API routes (app/api/*)
-  components/          UI: primitives, גרפים, כרטיסים, טפסים
+  app/                 Screens (App Router) and API routes (app/api/*)
+  components/          UI: primitives, charts, cards, forms
   lib/
-    providers/         שכבת ספקים: Finnhub, FMP, SEC EDGAR, Demo (ממשק אחיד)
-    services/          איסוף נתונים, קאש בזיכרון, הרכבת דוח מניה
-    calc/              חישובים טהורים: אינדיקטורים, תבניות, פונדמנטלס, ניקוד, סינון, תיק
-    opportunities/     מנוע ההזדמנויות ומפת ההשפעות הגיאופוליטיות
-    market/            לוח המסחר של NYSE (חגים וימים מקוצרים 2025–2028) ושעון ניו יורק
-    news/              סיווג חדשות
-    ai/                הסברי AI (Anthropic)
-    assistant/         העוזר: לולאת המודל, כלים, הצעות לאישור ומכסות
-    personalization/   נושאים, דירוג ולמידה מהמשוב
-    reports/           בניית דוחות שוק ושמירתם
-    db/                Drizzle schema, חיבור, גישה לנתונים לפי משתמש
-    auth.ts            Better Auth (אימייל וסיסמה)
-drizzle/               מיגרציות SQL
-tests/unit, tests/e2e  בדיקות
+    providers/         Provider layer: Finnhub, FMP, SEC EDGAR, Demo (one interface)
+    services/          Data collection, in-memory cache, stock report assembly
+    calc/              Pure calculations: indicators, patterns, fundamentals, scoring, screening, portfolio
+    opportunities/     Opportunity engine and geopolitical impact map
+    market/            NYSE trading calendar (holidays and short days 2025–2028) and New York time
+    news/              News classification
+    ai/                AI explanations (Anthropic)
+    assistant/         The assistant: model loop, tools, proposals and limits
+    personalization/   Topics, ranking and learning from feedback
+    reports/           Building and storing market reports
+    db/                Drizzle schema, connection, per-user data access
+    auth.ts            Better Auth (email and password)
+drizzle/               SQL migrations
+tests/unit, tests/e2e  Tests
 ```
 
-**זרימת נתונים:** מסך → `services` → `providers` (ספק אמיתי או דמו) → `calc` ו-`opportunities` → תצוגה. כל ערך נושא `DataMeta`: מקור, זמן עדכון, רמת טריות (real-time, delayed, end-of-day) והאם הוא דמו. כשנתון חסר מוצג "לא זמין" ולא מספר מומצא.
+**Data flow:** screen → `services` → `providers` (real or demo) → `calc` and `opportunities` → display. Every value carries `DataMeta`: source, update time, freshness (real-time, delayed, end-of-day) and whether it is demo data. Missing data is shown as unavailable, never as an invented number.
 
-### מנוע ההזדמנויות
+### Opportunity engine
 
-כל גלאי הוא כלל מתועד בקוד (`src/lib/opportunities/engine.ts`, `src/lib/calc/patterns.ts`):
+Each detector is a rule documented in the code (`src/lib/opportunities/engine.ts`, `src/lib/calc/patterns.ts`):
 
-- **דוחות:** הפתעת EPS מול הקונצנזוס, האצה בצמיחת ההכנסות, הרחבת המרווח התפעולי.
-- **פונדמנטלי:** צמיחה במחיר סביר (GARP), לפי הקריטריונים של מסך הסינון.
-- **גרפים:** פריצה מעל שיא 50 יום בנפח של פי 1.5 לפחות, Double Bottom מאושר מעל קו הצוואר, חציית MACD במגמה עולה, תיקון עם RSI נמוך מעל ממוצע 200, נפח חריג ושבירת תמיכה (סיכון).
-- **גיאופוליטי:** חדשות מסווגות לנושאים (הסלמה במזרח התיכון, רוסיה-אוקראינה, הוצאות ביטחון, מגבלות יצוא שבבים, טייוואן, מכסים, ריבית, השקעות AI). המנוע משווה את ההשפעה הצפויה על הסקטור לתגובת המחיר שנמדדה בפועל מאז הידיעה, ומסמן אם השוק כבר "תמחר" אותה.
+- **Earnings:** EPS surprise against consensus, accelerating revenue growth, expanding operating margin.
+- **Fundamental:** growth at a reasonable price (GARP), using the screener's criteria.
+- **Charts:** a breakout above the 50-day high on at least 1.5x volume, a confirmed double bottom above the neckline, a MACD crossover in an uptrend, a pullback with low RSI above the 200-day average, unusual volume, and a break of support (risk).
+- **Geopolitical:** news classified into themes (Middle East escalation, Russia-Ukraine, defense spending, chip export controls, Taiwan, tariffs, interest rates, AI investment). The engine compares the expected effect on a sector with the price reaction measured since the news, and marks whether the market has already priced it in.
 
-לכל הזדמנות יש עוצמה (30–100), כיוון, ראיות, סיכונים ומקורות.
+Every opportunity has a strength (30–100), a direction, evidence, risks and sources.
 
-### ציון המחקר
+### Research score
 
-חמש קטגוריות במשקלים קבועים: צמיחה 30%, תמחור 20%, איתנות פיננסית 20%, מומנטום טכני 15%, קונצנזוס אנליסטים 15% (רק כשיש 3 אנליסטים לפחות). הציון מוכפל בכיסוי הנתונים, ומתחת ל-50% כיסוי מוצג "Insufficient Data". הנוסחה ב-`src/lib/calc/scoring.ts`.
+Five categories with fixed weights: growth 30%, valuation 20%, financial strength 20%, technical momentum 15%, analyst consensus 15% (only with at least 3 analysts). The score is multiplied by data coverage, and below 50% coverage it is marked as insufficient data. The formula is in `src/lib/calc/scoring.ts`.
 
-### תיק השקעות
+### Portfolio
 
-עלות לפי FIFO, עמלות נכנסות לעלות ולתמורה, ובכל שינוי נבדק שהספר תקין (אין מכירה של יותר ממה שמוחזק). כל קריאה וכתיבה מסוננות לפי המשתמש המחובר, ובדיקות יחידה מוודאות שמשתמש אחד לא רואה את התיק של אחר.
+Cost is calculated by FIFO, fees are included in cost and proceeds, and every change is checked to keep the ledger valid (you cannot sell more than you hold). Every read and write is filtered by the signed-in user, and unit tests verify that one user cannot see another's portfolio.
 
-### דוחות מתוזמנים
+### Scheduled reports
 
-`/api/cron/reports?kind=pre_market|post_market` מוגן ב-`Authorization: Bearer $CRON_SECRET`. מתזמני ענן עובדים ב-UTC, לכן מוגדרים שני זמנים (שעון קיץ וחורף), והקוד מחליט לפי שעון ניו יורק ולוח המסחר של NYSE אם להריץ. נוצר דוח אחד לכל סוג לכל יום מסחר. `?force=1` עוקף את חלון הזמן.
+`/api/cron/reports?kind=pre_market|post_market` is protected by `Authorization: Bearer $CRON_SECRET`. Cloud schedulers run in UTC, so two times are configured (summer and winter time), and the code decides whether to run based on New York time and the NYSE calendar. One report of each kind is created per trading day. `?force=1` bypasses the time window.
 
-### מגבלות קריאה לספקים
+### Provider call limits
 
-`src/lib/providers/request-budget.ts` סופר כל קריאה יוצאת ושומר תשובות במסד הנתונים.
+`src/lib/providers/request-budget.ts` counts every outgoing call and stores responses in the database.
 
-- **FMP:** עד 230 קריאות ביום (`FMP_DAILY_LIMIT`, בתוכנית החינמית יש 250). הסריקה האוטומטית והמדדים מקבלים לכל היותר חצי מהמכסה. הספירה מתאפסת בחצות UTC. FMP לא מפרסמת את שעת האיפוס, ולכן זו הנחה.
-- **Finnhub:** עד 55 קריאות בדקה לכל תהליך שרת (`FINNHUB_PER_MINUTE`).
-- מה שלא כלול בתוכנית מוסתר מהכלים (`src/lib/services/coverage.ts`). תקלה זמנית או מכסה שנוצלה מוצגות בהודעה קצרה.
-- תשובה של "לא כלול בתוכנית" נשמרת לשבוע, כדי לא לבזבז עליה מכסה. אחרי שדרוג תוכנית יש להעלות את `FMP_DAILY_LIMIT`, וזה גם מאפס את התשובות השמורות.
-- כשהמכסה נגמרת מוצגת הודעה עם שעת האיפוס, ולא נתון מומצא. המכסה שנשארה מוצגת בהגדרות.
+- **FMP:** up to 230 calls per day (`FMP_DAILY_LIMIT`; the free plan allows 250). Automatic scanning and indices get at most half of the quota. The count resets at midnight UTC. FMP does not publish its reset time, so this is an assumption.
+- **Finnhub:** up to 55 calls per minute per server process (`FINNHUB_PER_MINUTE`).
+- Data your plan does not include is hidden from the tools (`src/lib/services/coverage.ts`). A temporary failure or a used-up quota is shown as a short message.
+- A "not included in your plan" response is stored for a week, so it does not waste quota. After upgrading a plan, raise `FMP_DAILY_LIMIT`; this also clears the stored responses.
+- When the quota runs out, a message shows the reset time instead of invented data. The remaining quota is shown in settings.
+- Two installations that share one FMP key (for example local and production) count separately, so split `FMP_DAILY_LIMIT` between them.
 
-### אבטחה
+### Security
 
-- סודות רק במשתני סביבה. `.env*` (חוץ מ-`.env.example`) ו-`.data/` לא נכנסים ל-git.
-- בייצור: חובה `DATABASE_URL` ו-`BETTER_AUTH_SECRET`. האפליקציה מסרבת לעלות עם מסד נתונים מקומי או עם סוד ברירת מחדל.
-- הגבלת גישה: `ALLOWED_EMAILS` (רק הכתובות ברשימה נרשמות ומתחברות) ו-`ALLOW_SIGNUP=false` (אין חשבונות חדשים). נאכף בשרת, גם על חיבורים קיימים. בייצור ההרשמה סגורה אם לא הוגדר אף אחד מהם.
-- מכסה יומית להסברי AI: `AI_EXPLAIN_DAILY_LIMIT` (40 למשתמש) ו-`AI_EXPLAIN_GLOBAL_DAILY_LIMIT` (100 לכולם), בנוסף למכסות של העוזר.
-- כותרות אבטחה (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy), ולידציה עם zod בכל API, הגבלת קצב ל-AI (10 בקשות לדקה למשתמש).
-- תוכן חיצוני (חדשות) מועבר ל-AI כמידע בלבד, עם הנחיה מפורשת לא לבצע הוראות שמופיעות בו.
+- Secrets are kept only in environment variables. `.env*` (except `.env.example`) and `.data/` are excluded from git.
+- Production requires `DATABASE_URL` and `BETTER_AUTH_SECRET`. The app refuses to start with a local database or a default secret.
+- Restricted access: `ALLOWED_EMAILS` (only listed addresses can sign up and sign in) and `ALLOW_SIGNUP=false` (no new accounts). Enforced on the server, including for existing sessions. In production, sign-up is closed if neither is set. Email addresses are not verified.
+- Daily limits on AI explanations: `AI_EXPLAIN_DAILY_LIMIT` (40 per user) and `AI_EXPLAIN_GLOBAL_DAILY_LIMIT` (100 for everyone), in addition to the assistant's limits.
+- Security headers (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy), zod validation in every API, and AI rate limiting (10 requests per minute per user).
+- External content (news) is passed to the AI as data only, with an explicit instruction not to follow instructions found in it.
 
-## שירותים ועלויות
+## Services and costs
 
-| שירות | למה | חינם | בתשלום |
+| Service | Used for | Free | Paid |
 |---|---|---|---|
-| [Finnhub](https://finnhub.io) | ציטוטים, פרופיל, חדשות, המלצות, לוח דוחות | 60 קריאות לדקה | לפי תוכנית |
-| [Financial Modeling Prep](https://site.financialmodelingprep.com/pricing-plans) | היסטוריית מחירים, דוחות כספיים, הערכות, סגמנטים | 250 קריאות ליום, **רק כ-87 סימבולים קבועים**, 5 שנים | Starter ‏$29 לחודש (כל ארה"ב) |
-| SEC EDGAR | רשימת דיווחים (10-K, 10-Q, 8-K) | חינם, דורש User-Agent | — |
-| [Anthropic](https://console.anthropic.com) | הסברים ודוחות בעזרת AI (לא חובה) | — | לפי שימוש. Claude Opus 5.5: ‏$4 למיליון טוקנים נכנסים, $20 ליוצאים |
-| [Neon](https://neon.com/pricing) | PostgreSQL לייצור | 1GB, ‏100 שעות חישוב לחודש לפרויקט | לפי שימוש |
-| [Vercel](https://vercel.com/pricing) | אירוח ו-Cron | Hobby: קרון פעם ביום לכל משימה, דיוק של שעה | Pro לדיוק של דקה |
+| [Finnhub](https://finnhub.io) | Quotes, profiles, news, recommendations, earnings calendar | 60 calls per minute | By plan |
+| [Financial Modeling Prep](https://site.financialmodelingprep.com/pricing-plans) | Price history, financial statements, estimates, segments | 250 calls per day, **only about 87 fixed symbols**, 5 years | Starter, $29 per month (all US stocks) |
+| SEC EDGAR | Filing lists (10-K, 10-Q, 8-K) | Free, requires a User-Agent | — |
+| [Anthropic](https://console.anthropic.com) | AI explanations, reports and the assistant (optional) | — | By usage. Claude Opus 5.5: $4 per million input tokens, $20 per million output tokens |
+| [Neon](https://neon.com/pricing) | PostgreSQL for production | 1 GB, 100 compute hours per month per project | By usage |
+| [Vercel](https://vercel.com/pricing) | Hosting and cron | Hobby: each cron job once a day, within the hour | Pro for to-the-minute timing |
 
-המחירים נבדקו בדצמבר 2026 ועשויים להשתנות. בדוק בעמודי התמחור לפני שאתה נרשם.
+Prices were checked in December 2026 and may change. Check the pricing pages before you sign up.
 
-## פריסה
+## Deployment
 
-האתר מוכן לפריסה ב-Vercel עם מסד נתונים ב-Neon, ושתי התוכניות החינמיות מספיקות להתחלה. הטבלאות נוצרות לבד בכל פריסת Production. ההרשמה סגורה כברירת מחדל, ורק אימיילים ב-`ALLOWED_EMAILS` יכולים להירשם.
+The site is set up for Vercel with a Neon database, and the free plans are enough to start. Tables are created automatically on every production deployment. Sign-up is closed by default, and only emails in `ALLOWED_EMAILS` can register.
 
-- [צעדים מפורטים בעברית: Neon ו-Vercel](docs/DEPLOY-STEPS-HE.md) (מומלץ)
-- [Vercel, תקציר טכני](docs/DEPLOYMENT-vercel.md)
+The guides are in Hebrew:
+
+- [Step by step: Neon and Vercel](docs/DEPLOY-STEPS-HE.md) (recommended)
+- [Vercel, technical summary](docs/DEPLOYMENT-vercel.md)
 - [Google Cloud Run](docs/DEPLOYMENT-cloud-run.md)
 
-## התקנה בטלפון
+## Install on a phone
 
-פותחים את האתר בטלפון ובוחרים "הוספה למסך הבית" (Safari: מתפריט השיתוף. Chrome: מתפריט שלוש הנקודות). האתר נפתח כאפליקציה במסך מלא. צריך חיבור לאינטרנט, ואין גרסה בחנויות האפליקציות.
+Open the site on your phone and choose "Add to Home Screen" (Safari: the share menu. Chrome: the three-dot menu). It opens full screen like an app. An internet connection is required, and there is no app store version.
 
-## מצב הפרויקט
+## Project status
 
-ראה [docs/STATUS.md](docs/STATUS.md): מה עובד, מה בדמו, מה עוד לא נבדק מול ספקים אמיתיים.
+See [docs/STATUS.md](docs/STATUS.md) (in Hebrew): what works, what was tested and what is still missing.
