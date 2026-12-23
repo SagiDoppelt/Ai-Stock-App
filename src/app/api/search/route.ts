@@ -1,0 +1,20 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { getProviders } from "@/lib/providers";
+import { apiError } from "@/lib/api";
+
+const schema = z.object({ q: z.string().trim().min(1).max(40) });
+
+export async function GET(req: NextRequest) {
+  try {
+    const { q } = schema.parse({ q: req.nextUrl.searchParams.get("q") ?? "" });
+    const p = getProviders();
+    const results = await p.market.search(q);
+    return NextResponse.json({
+      results,
+      warning: p.mode === "demo" ? "Demo mode: only fictional X- companies are searchable." : null,
+    });
+  } catch (e) {
+    return apiError(e);
+  }
+}

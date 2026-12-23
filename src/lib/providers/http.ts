@@ -1,0 +1,60 @@
+import "server-only";
+import { ProviderError } from "./types";
+
+/**
+ * Fetch JSON with a timeout, mapping HTTP failures to ProviderError kinds.
+ * `revalidateSeconds` lets Next.js cache the response (data cache) so we
+ * don't exceed vendor rate limits.
+ */
+export async function fetchJson<T>(
+  provider: string,
+  url: string,
+  opts: { revalidateSeconds?: number; headers?: Record<string, string>; timeoutMs?: number } = {},
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 10000);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { Accept: "application/json", ...opts.headers },
+      signal: controller.signal,
+      next: { revalidate: opts.revalidateSeconds ?? 300 },
+    });
+  } catch (e) {
+    throw new ProviderError(
+      `אין גישה ל-${provider} (${e instanceof Error && e.name === "AbortError" ? "תם הזמן" : "שגיאת רשת"}).`,
+      "unavailable",
+      provider,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 429) throw new ProviderError(`הגעת למגבלת הקריאות של ${provider}. נסה שוב בעוד כמה רגעים.`, "rate_limited", provider);
+  if (res.status === 401 || res.status === 403)
+    throw new ProviderError(`${provider} דחה את מפתח ה-API, או שהתוכנית שלך לא כוללת את הנתונים האלה.`, "unauthorized", provider);
+  if (res.status === 404) throw new ProviderError(`${provider}: לא נמצא.`, "not_found", provider);
+  if (!res.ok) throw new ProviderError(`${provider} החזיר שגיאת HTTP ${res.status}.`, "unavailable", provider);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ProviderError(`${provider} החזיר תשובה לא תקינה.`, "bad_response", provider);
+  }
+}
+
+/** Run promise-returning tasks with limited concurrency. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) {
+      const idx = i++;
+      out[idx] = await fn(items[idx]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+export function isoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/reports?kind=pre_market",
+      "schedule": "0 12 * * 1-5"
+    },
+    {
+      "path": "/api/cron/reports?kind=pre_market",
+      "schedule": "0 13 * * 1-5"
+    },
+    {
+      "path": "/api/cron/reports?kind=post_market",
+      "schedule": "0 22 * * 1-5"
+    },
+    {
+      "path": "/api/cron/reports?kind=post_market",
+      "schedule": "0 23 * * 1-5"
+    },
+    {
+      "path": "/api/cron/content",
+      "schedule": "30 11 * * *"
+    }
+  ]
+}

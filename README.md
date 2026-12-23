@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StockScope AI
 
-## Getting Started
+מלווה השקעות אישי: תיק השקעות, תחומי עניין, פיד חדשות ודוחות שמותאם אישית ולומד מהמשוב שלך (כן / לא / דלג), והצעות לנושאים וחברות חדשים לבדיקה. כלי המחקר המתקדמים (ניתוח טכני ופונדמנטלי, סורק, מנוע הזדמנויות, דוחות שוק) נשארו זמינים תחת "כלים מתקדמים".
 
-First, run the development server:
+> **אין באפליקציה המלצות השקעה.** כל "הזדמנות" היא תוצאה של כללים שקופים על נתונים, עם הסבר מה הפעיל אותה ומה הסיכונים. ההחלטה שלך.
+
+## הפעלה מקומית (שתי דקות, בלי מפתחות)
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+פתח את http://localhost:3000. בלי מפתחות האפליקציה עובדת ב**מצב דמו**: חברות בדיוניות שהטיקר שלהן מתחיל ב-`X-` (למשל `X-CHIP`), ובכל מסך מופיע באנר "Demo / Sample Data". מסד הנתונים המקומי (PGlite) נשמר ב-`.data/`, והתיקייה הזו לא נכנסת ל-git.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+כדי להשתמש בנתונים אמיתיים, העתק את `.env.example` ל-`.env.local` ומלא את המפתחות (ראה "שירותים ועלויות" בהמשך).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## פקודות
 
-## Learn More
+| פקודה | מה היא עושה |
+|---|---|
+| `npm run dev` | שרת פיתוח |
+| `npm run build` / `npm start` | בנייה והרצה בייצור |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | בדיקת TypeScript |
+| `npm test` | בדיקות יחידה (Vitest) |
+| `npm run test:e2e` | בדיקות E2E (Playwright, במצב דמו עם מסד נתונים זמני) |
+| `npm run db:generate` | יצירת מיגרציה אחרי שינוי ב-`src/lib/db/schema.ts` |
+| `npm run db:migrate` | הרצת מיגרציות על `DATABASE_URL` (ייצור) |
 
-To learn more about Next.js, take a look at the following resources:
+## המסכים
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| נתיב | מסך |
+|---|---|
+| `/` | **בשבילך**: סיכום התיק, עדכונים חשובים על האחזקות, הפיד האישי עם "למה זה מוצג לי" ומשוב, נושאים מוצעים וחברות לבדיקה |
+| `/portfolio` | **התיק שלי**: עסקאות (הוספה, עריכה, מחיקה), שווי, רווח/הפסד, חלוקה לסקטורים, עדכונים על החברות בתיק |
+| `/explore` | **גילוי**: חיפוש חברות, נושאים, תעשיות, חדשות ודוחות אחרונים |
+| `/interests` | **תחומי העניין שלי**: נושאים, תחומים חופשיים, תיאור במילים, מה נלמד מהמשוב (עם איפוס), הצעות |
+| `/market` | סקירת שוק (לוח הבקרה הקודם), כלי מתקדם |
+| `/opportunities` | מנוע ההזדמנויות: סינון לפי מקור (דוחות, טכני, פונדמנטלי, גיאופוליטי) |
+| `/news` | חדשות שוק עם סיווג קטגוריה, סקטורים ואמינות מקור |
+| `/discover` | סינון מניות (צמיחת EPS והכנסות, חוב להון, מכפיל רווח עתידי) |
+| `/stocks/[symbol]` | עמוד מניה מלא: גרף, מדדים, צמיחה, דוחות כספיים, סגמנטים, ניתוח טכני, ציון מחקר |
+| `/fundamentals` | ניתוח פונדמנטלי |
+| `/technical` | ניתוח טכני: RSI, MACD, CCI, תבניות, נפח |
+| `/reports` | דוחות טרום פתיחה ואחרי סגירה |
+| `/watchlist` | רשימות מעקב, דורש התחברות |
+| `/settings` | העדפות משתמש ומצב ספקי הנתונים |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## התאמה אישית
 
-## Deploy on Vercel
+- **מודל נושאים** (`src/lib/personalization/topics.ts`): 19 נושאים, מילות מפתח בעברית ובאנגלית, קשרים בין נושאים עם הסבר, ומיפוי חברות לנושאים.
+- **צינור תוכן** (`src/lib/content/model.ts`, `src/lib/services/content-service.ts`): חדשות שוק וחברה, דיווחי SEC, תנועות מחיר חריגות (5% ומעלה) ודוחות רבעוניים חדשים לחברות בתיק. נרמול, סיווג, הסרת כפילויות ושמירה ב-`content_items`. רענון לפי דרישה (פעם ב-10 דקות לכל היותר) ו-cron יומי ב-`/api/cron/content`.
+- **דירוג** (`src/lib/personalization/ranking.ts`): תחומי עניין 35%, תיק 25%, משוב 25%, חשיבות ועדכניות 15%. משקלים התחלתיים, ניתנים לשינוי ב-`DEFAULT_RANKING_CONFIG`. כל חמישי פריט שמור לתוכן גילוי. עדכונים מהותיים על אחזקות מוצגים בנפרד.
+- **למידה** (`src/lib/personalization/learning.ts`): מונה חיובי ושלילי לכל נושא וחברה. משקל = (חיובי − שלילי) / (חיובי + שלילי + 3), כך שסימון שלילי אחד נותן −0.25 ולא מוחק נושא. שינוי וביטול משוב מחסירים בדיוק את מה שנוסף.
+- **גילוי נושאים** (`src/lib/personalization/discovery.ts`): נושאים קרובים לתחומי העניין, לתיק ולמה שסומן כרלוונטי, עם הסבר. שום נושא לא נוסף בלי אישור.
+- **AI** (אופציונלי): סיכום והסבר של כל פריט מתוך המקור בלבד. הדירוג, הלמידה וחישובי התיק לא תלויים ב-AI.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## ארכיטקטורה
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/                 מסכים (App Router) ו-API routes (app/api/*)
+  components/          UI: primitives, גרפים, כרטיסים, טפסים
+  lib/
+    providers/         שכבת ספקים: Finnhub, FMP, SEC EDGAR, Demo (ממשק אחיד)
+    services/          איסוף נתונים, קאש בזיכרון, הרכבת דוח מניה
+    calc/              חישובים טהורים: אינדיקטורים, תבניות, פונדמנטלס, ניקוד, סינון, תיק
+    opportunities/     מנוע ההזדמנויות ומפת ההשפעות הגיאופוליטיות
+    market/            לוח המסחר של NYSE (חגים וימים מקוצרים 2025–2028) ושעון ניו יורק
+    news/              סיווג חדשות
+    ai/                שכבת AI (Anthropic), עם הגנות ועובדת גם בלי מפתח
+    reports/           בניית דוחות שוק ושמירתם
+    db/                Drizzle schema, חיבור, גישה לנתונים לפי משתמש
+    auth.ts            Better Auth (אימייל וסיסמה)
+drizzle/               מיגרציות SQL
+tests/unit, tests/e2e  בדיקות
+```
+
+**זרימת נתונים:** מסך → `services` → `providers` (ספק אמיתי או דמו) → `calc` ו-`opportunities` → תצוגה. כל ערך נושא `DataMeta`: מקור, זמן עדכון, רמת טריות (real-time, delayed, end-of-day) והאם הוא דמו. כשנתון חסר מוצג "לא זמין" ולא מספר מומצא.
+
+### מנוע ההזדמנויות
+
+כל גלאי הוא כלל מתועד בקוד (`src/lib/opportunities/engine.ts`, `src/lib/calc/patterns.ts`):
+
+- **דוחות:** הפתעת EPS מול הקונצנזוס, האצה בצמיחת ההכנסות, הרחבת המרווח התפעולי.
+- **פונדמנטלי:** צמיחה במחיר סביר (GARP), לפי הקריטריונים של מסך הסינון.
+- **גרפים:** פריצה מעל שיא 50 יום בנפח של פי 1.5 לפחות, Double Bottom מאושר מעל קו הצוואר, חציית MACD במגמה עולה, תיקון עם RSI נמוך מעל ממוצע 200, נפח חריג ושבירת תמיכה (סיכון).
+- **גיאופוליטי:** חדשות מסווגות לנושאים (הסלמה במזרח התיכון, רוסיה-אוקראינה, הוצאות ביטחון, מגבלות יצוא שבבים, טייוואן, מכסים, ריבית, השקעות AI). המנוע משווה את ההשפעה הצפויה על הסקטור לתגובת המחיר שנמדדה בפועל מאז הידיעה, ומסמן אם השוק כבר "תמחר" אותה.
+
+לכל הזדמנות יש עוצמה (30–100), כיוון, ראיות, סיכונים ומקורות.
+
+### ציון המחקר
+
+חמש קטגוריות במשקלים קבועים: צמיחה 30%, תמחור 20%, איתנות פיננסית 20%, מומנטום טכני 15%, קונצנזוס אנליסטים 15% (רק כשיש 3 אנליסטים לפחות). הציון מוכפל בכיסוי הנתונים, ומתחת ל-50% כיסוי מוצג "Insufficient Data". הנוסחה ב-`src/lib/calc/scoring.ts`.
+
+### תיק השקעות
+
+עלות לפי FIFO, עמלות נכנסות לעלות ולתמורה, ובכל שינוי נבדק שהספר תקין (אין מכירה של יותר ממה שמוחזק). כל קריאה וכתיבה מסוננות לפי המשתמש המחובר, ובדיקות יחידה מוודאות שמשתמש אחד לא רואה את התיק של אחר.
+
+### דוחות מתוזמנים
+
+`/api/cron/reports?kind=pre_market|post_market` מוגן ב-`Authorization: Bearer $CRON_SECRET`. מתזמני ענן עובדים ב-UTC, לכן מוגדרים שני זמנים (שעון קיץ וחורף), והקוד מחליט לפי שעון ניו יורק ולוח המסחר של NYSE אם להריץ. נוצר דוח אחד לכל סוג לכל יום מסחר. `?force=1` עוקף את חלון הזמן.
+
+### אבטחה
+
+- סודות רק במשתני סביבה. `.env*` (חוץ מ-`.env.example`) ו-`.data/` לא נכנסים ל-git.
+- בייצור: חובה `DATABASE_URL` ו-`BETTER_AUTH_SECRET`. האפליקציה מסרבת לעלות עם מסד נתונים מקומי או עם סוד ברירת מחדל.
+- כותרות אבטחה (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy), ולידציה עם zod בכל API, הגבלת קצב ל-AI (10 בקשות לדקה למשתמש).
+- תוכן חיצוני (חדשות) מועבר ל-AI כמידע בלבד, עם הנחיה מפורשת לא לבצע הוראות שמופיעות בו.
+
+## שירותים ועלויות
+
+| שירות | למה | חינם | בתשלום |
+|---|---|---|---|
+| [Finnhub](https://finnhub.io) | ציטוטים, פרופיל, חדשות, המלצות, לוח דוחות | 60 קריאות לדקה | לפי תוכנית |
+| [Financial Modeling Prep](https://site.financialmodelingprep.com/pricing-plans) | היסטוריית מחירים, דוחות כספיים, הערכות, סגמנטים | 250 קריאות ליום, **רק כ-87 סימבולים קבועים**, 5 שנים | Starter ‏$29 לחודש (כל ארה"ב) |
+| SEC EDGAR | רשימת דיווחים (10-K, 10-Q, 8-K) | חינם, דורש User-Agent | — |
+| [Anthropic](https://console.anthropic.com) | הסברים ודוחות בעזרת AI (לא חובה) | — | לפי שימוש. Claude Opus 5.5: ‏$4 למיליון טוקנים נכנסים, $20 ליוצאים |
+| [Neon](https://neon.com/pricing) | PostgreSQL לייצור | 1GB, ‏100 שעות חישוב לחודש לפרויקט | לפי שימוש |
+| [Vercel](https://vercel.com/pricing) | אירוח ו-Cron | Hobby: קרון פעם ביום לכל משימה, דיוק של שעה | Pro לדיוק של דקה |
+
+המחירים נבדקו בדצמבר 2026 ועשויים להשתנות. בדוק בעמודי התמחור לפני שאתה נרשם.
+
+## פריסה
+
+- [Vercel](docs/DEPLOYMENT-vercel.md) (מומלץ)
+- [Google Cloud Run](docs/DEPLOYMENT-cloud-run.md)
+
+## מצב הפרויקט
+
+ראה [docs/STATUS.md](docs/STATUS.md): מה עובד, מה בדמו, מה עוד לא נבדק מול ספקים אמיתיים.
