@@ -1,6 +1,7 @@
 /**
  * Stand-in for the Anthropic API in E2E tests (ANTHROPIC_BASE_URL points here), so
- * tests never make paid calls. Streams a tool call, then a text answer.
+ * tests never make paid calls. Streams a tool call, then a text answer. Requests
+ * for structured output (AI explanations) get a fixed insight.
  */
 import { createServer } from "node:http";
 
@@ -22,6 +23,11 @@ createServer(async (req, res) => {
   let raw = "";
   for await (const c of req) raw += c;
   const body = JSON.parse(raw);
+  if (body.output_config?.format) {
+    const insight = { sentiment: "positive", bottomLine: "שורה תחתונה לבדיקה.", points: ["עובדה א", "עובדה ב"], watch: "סיכון לבדיקה" };
+    res.writeHead(200, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ id: "msg_mock", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: JSON.stringify(insight) }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+  }
   const p = plan(body);
   const send = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
   res.writeHead(200, { "Content-Type": "text/event-stream" });

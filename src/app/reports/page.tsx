@@ -8,6 +8,8 @@ import { getSessionUser } from "@/lib/auth";
 import type { ReportContent } from "@/lib/reports/generator";
 import { GenerateReportButtons } from "@/components/portfolio/generate-report";
 import { SafeMarkdown } from "@/components/stock/actions";
+import { AiInsight } from "@/components/ai-insight";
+import { parseInsight } from "@/lib/ai/insight";
 import { Badge, Card, CardHeader, Change, Disclaimer, EmptyState, ErrorState, PageHeader, Skeleton, cx } from "@/components/ui/primitives";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
 import { marketStatus } from "@/lib/market/calendar";
@@ -74,6 +76,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
 
 function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listReports>>[number] }) {
   const c = report.content as ReportContent;
+  const insight = report.aiNarrative ? parseInsight(report.aiNarrative) : null;
   return (
     <div className="space-y-4">
       <Card>
@@ -90,7 +93,7 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
       </Card>
       <Card>
         <CardHeader title="סיכום AI" subtitle={report.aiModel ? `נכתב על ידי ${report.aiModel} על סמך החלקים שלמטה` : undefined} />
-        {report.aiNarrative ? <SafeMarkdown text={report.aiNarrative} /> : <p className="text-xs text-muted">אין סיכום AI: לא הוגדר מפתח לספק AI כשהדוח נוצר. כל החלקים שלמטה עדיין מלאים.</p>}
+        {insight ? <AiInsight insight={insight} /> : report.aiNarrative ? <SafeMarkdown text={report.aiNarrative} /> : <p className="text-xs text-muted">אין סיכום AI: לא הוגדר מפתח לספק AI כשהדוח נוצר. כל החלקים שלמטה עדיין מלאים.</p>}
       </Card>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {c.indices.length ? <Card>

@@ -88,12 +88,12 @@ export async function writeNarrative(content: ReportContent): Promise<{ text: st
   const res = await ai.generate({
     task:
       content.kind === "pre_market"
-        ? "Write a short pre-market briefing for a private investor: overnight news, what to watch at the open, earnings and macro events today, key sectors and stocks to monitor."
-        : "Write a short post-market recap for a private investor: index performance, notable sectors and movers, important news, and points to watch tomorrow.",
+        ? "Pre-market: what is the single most important thing for the market today? Sentiment refers to the overall market. Use watch for the main event today."
+        : "Post-market: what is the single most important takeaway from today's session? Sentiment refers to the overall market. Use watch for tomorrow.",
     facts: content,
-    maxTokens: 2500,
   });
-  return { text: res.text, model: res.model };
+  // Stored as JSON in the text column; the reports page also reads older free-text summaries.
+  return { text: JSON.stringify(res.insight), model: res.model };
 }
 
 export function reportTitle(kind: ReportKind, date: string, isDemo: boolean) {

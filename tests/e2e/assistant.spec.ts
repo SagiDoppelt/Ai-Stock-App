@@ -60,6 +60,15 @@ test("the assistant answers, and changes data only after confirmation", async ({
   await expect(cards.nth(1)).toContainText("בוטל");
   expect(await heldSymbols(page)).toEqual(["X-CHIP"]);
 
+  // AI explanations elsewhere are one bottom line with a few facts.
+  await page.goto("/stocks/X-CHIP");
+  await page.getByRole("button", { name: /יצירת סיכום מחקר/ }).click();
+  const insight = page.getByTestId("ai-insight");
+  await expect(insight).toContainText("שורה תחתונה לבדיקה.");
+  await expect(insight).toContainText("חיובי");
+  await expect(insight.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "שאל את העוזר" }).click();
+
   // The conversation is saved and opens in full size.
   await panel.getByRole("link", { name: "מסך מלא" }).click();
   await expect(page).toHaveURL(/\/assistant$/);

@@ -5,7 +5,9 @@
  */
 import Link from "next/link";
 import { useState } from "react";
+import { AiInsight } from "@/components/ai-insight";
 import { ghostButtonClass } from "@/components/ui/primitives";
+import type { Insight } from "@/lib/ai/insight";
 
 export function WatchButton({ symbol }: { symbol: string }) {
   const [state, setState] = useState<"idle" | "busy" | "added" | "auth" | "error">("idle");
@@ -78,7 +80,8 @@ function inline(s: string): React.ReactNode[] {
 
 export function AiExplainButton({ endpoint, body, label = "הסבר בעזרת AI" }: { endpoint: string; body: unknown; label?: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  const [text, setText] = useState("");
+  const [insight, setInsight] = useState<Insight | null>(null);
+  const [error, setError] = useState("");
   const [meta, setMeta] = useState<string | null>(null);
   async function run() {
     setState("busy");
@@ -86,11 +89,11 @@ export function AiExplainButton({ endpoint, body, label = "הסבר בעזרת A
       const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "בקשת ה-AI נכשלה");
-      setText(json.text);
+      setInsight(json.insight);
       setMeta(`נוצר ב-${new Date(json.generatedAt).toLocaleString("he-IL")} · ${json.model}`);
       setState("done");
     } catch (e) {
-      setText((e as Error).message);
+      setError((e as Error).message);
       setState("error");
     }
   }
@@ -101,11 +104,11 @@ export function AiExplainButton({ endpoint, body, label = "הסבר בעזרת A
           {state === "busy" ? "מנתח…" : `✦ ${label}`}
         </button>
       ) : null}
-      {state === "error" ? <p className="mt-2 text-xs text-warn">{text}</p> : null}
-      {state === "done" ? (
+      {state === "error" ? <p className="mt-2 text-xs text-warn">{error}</p> : null}
+      {state === "done" && insight ? (
         <div className="mt-2 rounded-lg border border-accent/30 bg-accent/5 p-3">
-          <SafeMarkdown text={text} />
-          <p className="mt-2 text-[10px] text-muted">{meta} · נוצר בעזרת AI מהנתונים שמוצגים בעמוד. ייתכנו טעויות.</p>
+          <AiInsight insight={insight} />
+          <p className="mt-2 text-[10px] text-muted">{meta} · נוצר בעזרת AI מהנתונים שמוצגים בעמוד. ייתכנו טעויות. לא ייעוץ השקעות.</p>
         </div>
       ) : null}
     </div>
