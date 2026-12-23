@@ -27,9 +27,10 @@ import type {
 import { macd, rsi, sma, last } from "@/lib/calc/indicators";
 import { detectBreakout, detectDoubleBottom, detectSupportResistance } from "@/lib/calc/patterns";
 import { growth, margin } from "@/lib/calc/fundamentals";
-import { matchThemes, type ImpactDirection } from "./geo-impact";
+import { matchThemes } from "./geo-impact";
+import { GEO_SCORE_RULE, geoScore } from "./geo-score";
 import { scale } from "@/lib/calc/scoring";
-import { sectorLabel } from "@/lib/news/classify";
+import { detectSectors, sectorGroup, sectorLabel } from "@/lib/news/classify";
 
 export type OpportunityKind = "earnings" | "fundamental" | "technical" | "geopolitical";
 export type OpportunityDirection = "potential_tailwind" | "potential_headwind" | "mixed";
@@ -315,18 +316,42 @@ export function detectTechnicalOpportunities(d: SymbolDataset, now: Date): Oppor
 // ---------------------------------------------------------------- geopolitics
 export interface SectorReaction {
   sector: string;
+  /** All tracked stocks in the sector. */
   symbols: string[];
+  /** The ones with prices, which the average is based on. */
+  priced: string[];
   avgChangeSince: number | null;
+  /** Average change of the tracked stocks outside the sector. */
+  marketChangeSince: number | null;
 }
 
-export function sectorReactionSince(datasets: SymbolDataset[], sector: string, sinceDate: string): SectorReaction {
-  const members = datasets.filter((d) => d.sector === sector || (sector === "AI" && d.sector === "Semiconductors"));
-  const changes = members.map((d) => priceChangeSince(d.candles, sinceDate)).filter((x): x is number => x != null);
+const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+export function sectorReactionSince(datasets: SymbolDataset[], sector: string, baseDate: string): SectorReaction {
+  const inSector = (d: SymbolDataset) => sectorGroup(d.sector) === sector || (sector === "AI" && sectorGroup(d.sector) === "Semiconductors");
+  const moves = datasets.map((d) => ({ symbol: d.symbol, member: inSector(d), change: tradedSince(d.candles, baseDate) ? priceChangeSince(d.candles, baseDate) : null }));
+  const changes = (member: boolean) => moves.flatMap((m) => (m.member === member && m.change != null ? [m.change] : []));
   return {
     sector,
-    symbols: members.map((d) => d.symbol),
-    avgChangeSince: changes.length ? changes.reduce((a, b) => a + b, 0) / changes.length : null,
+    symbols: moves.filter((m) => m.member).map((m) => m.symbol),
+    priced: moves.filter((m) => m.member && m.change != null).map((m) => m.symbol),
+    avgChangeSince: average(changes(true)),
+    marketChangeSince: average(changes(false)),
   };
+}
+
+const tradedSince = (candles: Candle[], date: string) => (candles.at(-1)?.date ?? "") > date;
+
+/** Last date whose close came before the article: the previous day, unless it was published after the 16:00 New York close. */
+export function baselineDate(publishedAt: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(publishedAt))
+      .map((p) => [p.type, p.value]),
+  );
+  const day = new Date(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`);
+  if (Number(parts.hour) < 16) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
 }
 
 export function detectGeopoliticalOpportunities(news: NewsItem[], datasets: SymbolDataset[], now: Date): Opportunity[] {
@@ -344,14 +369,17 @@ export function detectGeopoliticalOpportunities(news: NewsItem[], datasets: Symb
     const sorted = [...items].sort((a, b) => (a.publishedAt < b.publishedAt ? -1 : 1));
     const first = sorted[0];
     const sinceDate = first.publishedAt.slice(0, 10);
+    const weight = (list: NewsItem[]) => list.reduce((a, i) => a + (i.reliability === "unverified" ? 0.5 : 1), 0);
     const isDemo = items.some((i) => i.meta.isDemo);
     for (const impact of theme.impacts) {
-      const reaction = sectorReactionSince(datasets, impact.sector, sinceDate);
-      const confirmed = confirmation(impact.direction, reaction.avgChangeSince);
-      const verifiedCount = items.filter((i) => i.reliability !== "unverified").length;
-      const strength = Math.round(
-        Math.min(100, 20 + items.length * 10 + verifiedCount * 5 + (confirmed === "confirming" ? 25 : confirmed === "contradicting" ? -15 : 0)),
-      );
+      const reaction = sectorReactionSince(datasets, impact.sector, baselineDate(first.publishedAt));
+      const { avgChangeSince: move, marketChangeSince: market } = reaction;
+      const score = geoScore({
+        newsWeight: weight(items),
+        directWeight: weight(items.filter((i) => detectSectors(`${i.headline} ${i.summary}`).includes(impact.sector))),
+        direction: impact.direction,
+        relativeMove: move == null || market == null ? null : move - market,
+      });
       out.push({
         id: `geo-${theme.id}-${impact.sector}`,
         kind: "geopolitical",
@@ -359,8 +387,8 @@ export function detectGeopoliticalOpportunities(news: NewsItem[], datasets: Symb
         title: `${theme.name}: ${sectorLabel(impact.sector)} · ${directionLabel(impact.direction)}`,
         symbol: null,
         sector: impact.sector,
-        strength: Math.max(0, strength),
-        rule: `חדשות תאמו את הנושא "${theme.name}". ההשפעה על הסקטור היא נטייה היסטורית מתועדת (${impact.rationale}) ולא תחזית. עוצמה: 20, ועוד 10 לכל כתבה תואמת, ועוד 5 לכל כתבה לא ספקולטיבית. תוספת 25 כשתנועת המחיר בסקטור מאשרת, והפחתה של 15 כשהיא סותרת.`,
+        strength: score.total,
+        rule: `חדשות תאמו את הנושא "${theme.name}". ההשפעה על הסקטור היא נטייה היסטורית מתועדת (${impact.rationale}) ולא תחזית. ${GEO_SCORE_RULE}`,
         evidence: [
           ...sorted.slice(-3).map((n) => ({
             label: `${n.source} · ${n.publishedAt.slice(0, 10)} · ${n.reliability === "unverified" ? "לא מאומת" : "דווח"}`,
@@ -371,9 +399,11 @@ export function detectGeopoliticalOpportunities(news: NewsItem[], datasets: Symb
           {
             label: `תגובת סקטור ${sectorLabel(impact.sector)} מאז ${sinceDate}`,
             value:
-              reaction.avgChangeSince == null
-                ? "אין מניות במעקב בסקטור הזה"
-                : `ממוצע ${pct(reaction.avgChangeSince)} ב-${reaction.symbols.join(", ")} (${CONFIRMATION_LABELS[confirmed]})`,
+              move != null
+                ? `ממוצע ${pct(move)} ב-${reaction.priced.join(", ")}${market != null ? `, לעומת ${pct(market)} בשאר המניות במעקב` : ""} (${CONFIRMATION_LABELS[score.confirmation]})`
+                : !reaction.symbols.length
+                  ? "אין מניות במעקב בסקטור הזה"
+                  : "עוד אין נתוני מסחר מאז הכתבה הראשונה",
           },
         ],
         risks: theme.risks,
@@ -387,13 +417,6 @@ export function detectGeopoliticalOpportunities(news: NewsItem[], datasets: Symb
 }
 
 const CONFIRMATION_LABELS = { confirming: "השוק מאשר", contradicting: "השוק סותר", inconclusive: "לא חד-משמעי" } as const;
-
-function confirmation(direction: ImpactDirection, change: number | null): "confirming" | "contradicting" | "inconclusive" {
-  if (change == null || direction === "mixed") return "inconclusive";
-  if (Math.abs(change) < 0.01) return "inconclusive";
-  if (direction === "potential_tailwind") return change > 0 ? "confirming" : "contradicting";
-  return change < 0 ? "confirming" : "contradicting";
-}
 
 export function directionLabel(d: OpportunityDirection): string {
   return d === "potential_tailwind" ? "רוח גבית אפשרית" : d === "potential_headwind" ? "רוח נגדית אפשרית" : "השפעה מעורבת";

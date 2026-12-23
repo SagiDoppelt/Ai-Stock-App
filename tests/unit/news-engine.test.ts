@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyCategory, classifyReliability, detectSectors } from "@/lib/news/classify";
-import { detectEarningsOpportunities, detectGeopoliticalOpportunities, priceChangeSince, scanOpportunities, type SymbolDataset } from "@/lib/opportunities/engine";
+import { baselineDate, detectEarningsOpportunities, detectGeopoliticalOpportunities, priceChangeSince, scanOpportunities, type SymbolDataset } from "@/lib/opportunities/engine";
+import { geoScore } from "@/lib/opportunities/geo-score";
 import { DemoProvider } from "@/lib/providers/demo/demo-provider";
 import { DEMO_COMPANIES } from "@/lib/providers/demo/universe";
 import { forwardGrowth } from "@/lib/calc/fundamentals";
@@ -61,8 +62,8 @@ describe("opportunity engine", () => {
     expect(detectEarningsOpportunities(ds({ earnings: [{ symbol: "AAA", date: "2024-02-20", epsActual: 1.02, epsEstimate: 1, revenueActual: null, revenueEstimate: null, hour: null }] }), now)).toHaveLength(0);
   });
   it("maps geopolitical news to sectors and checks the observed reaction", () => {
-    const energy = ds({ symbol: "OIL", sector: "Energy", candles: candles("2024-02-01", [100, 102, 105, 110]) });
-    const air = ds({ symbol: "AIR", sector: "Transportation", candles: candles("2024-02-01", [100, 98, 95, 90]) });
+    const energy = ds({ symbol: "OIL", sector: "Energy", candles: candles("2024-01-31", [100, 102, 105, 110]) });
+    const air = ds({ symbol: "AIR", sector: "Transportation", candles: candles("2024-01-31", [100, 98, 95, 90]) });
     const ops = detectGeopoliticalOpportunities([news("Missile strikes in the Red Sea escalate Middle East tension", "2024-02-01T10:00:00Z")], [energy, air], now);
     const e = ops.find((o) => o.sector === "Energy")!;
     const t = ops.find((o) => o.sector === "Transportation")!;
@@ -71,6 +72,39 @@ describe("opportunity engine", () => {
     expect(t.direction).toBe("potential_headwind");
     expect(t.evidence.at(-1)!.value).toContain("השוק מאשר");
     expect(e.relatedSymbols).toEqual(["OIL"]);
+  });
+  it("matches provider industry names to theme sectors", () => {
+    const dal = ds({ symbol: "DAL", sector: "Airlines", candles: candles("2024-02-01", [100, 90]) });
+    const lmt = ds({ symbol: "LMT", sector: "Aerospace & Defense", candles: candles("2024-02-01", [100, 104]) });
+    const ops = detectGeopoliticalOpportunities([news("Missile strikes in the Red Sea escalate Middle East tension", "2024-02-01T22:00:00Z")], [dal, lmt], now);
+    expect(ops.find((o) => o.sector === "Transportation")!.relatedSymbols).toEqual(["DAL"]);
+    expect(ops.find((o) => o.sector === "Defense")!.relatedSymbols).toEqual(["LMT"]);
+  });
+  it("measures from the last close before the article", () => {
+    expect(baselineDate("2026-12-22T15:00:00Z")).toBe("2026-12-21"); // 10:00 in New York: that day's move counts
+    expect(baselineDate("2026-12-22T22:00:00Z")).toBe("2026-12-22"); // after the close
+    expect(baselineDate("2026-12-23T02:00:00Z")).toBe("2026-12-22"); // still the 22nd in New York
+  });
+  it("gives sectors with the same articles different scores when their prices react differently", () => {
+    const articles = Array.from({ length: 12 }, (_, i) => news(`Missile strikes in the Red Sea escalate Middle East tension ${i}`, "2024-02-01T22:00:00Z"));
+    const other = ds({ symbol: "ETC", sector: "Retail", candles: candles("2024-02-01", [100, 100]) });
+    const score = (energy: number[], air: number[]) => {
+      const ops = detectGeopoliticalOpportunities(articles, [ds({ symbol: "OIL", sector: "Energy", candles: candles("2024-02-01", energy) }), ds({ symbol: "AIR", sector: "Airlines", candles: candles("2024-02-01", air) }), other], now);
+      return ["Energy", "Transportation"].map((s) => ops.find((o) => o.sector === s)!.strength);
+    };
+    const [energyUp, airUp] = score([100, 105], [100, 105]);
+    expect(energyUp).toBeGreaterThan(airUp); // same move: confirms a tailwind, contradicts a headwind
+  });
+  it("cannot reach a high score from articles alone, and ranks contradiction < neutral < confirmation", () => {
+    const base = { newsWeight: 1000, directWeight: 1000, direction: "potential_tailwind" as const };
+    const at = (relativeMove: number | null) => geoScore({ ...base, relativeMove }).total;
+    expect(at(null)).toBeLessThanOrEqual(50);
+    expect(at(-0.03)).toBeLessThan(at(0));
+    expect(at(0)).toBeLessThan(at(0.03));
+    expect(at(0.03)).toBeLessThan(at(0.05));
+    expect(at(0.5)).toBe(100);
+    expect(geoScore({ ...base, direction: "mixed", relativeMove: 0.1 }).market).toBe(0);
+    expect(geoScore({ ...base, direction: "potential_headwind", relativeMove: -0.03 }).confirmation).toBe("confirming");
   });
   it("produces signals across all kinds on the demo dataset", async () => {
     const fixed = new Date("2026-12-18T20:00:00Z");

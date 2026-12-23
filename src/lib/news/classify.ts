@@ -140,6 +140,34 @@ const SECTOR_LABELS: Record<string, string> = {
   Unknown: "לא ידוע",
 };
 
+/** Providers name industries differently ("Airlines"); themes use the sectors above ("Transportation"). */
+const SECTOR_GROUPS: Record<string, Sector> = {
+  "Information Technology": "Technology",
+  "Aerospace & Defense": "Defense",
+  Airlines: "Transportation",
+  "Logistics & Transportation": "Transportation",
+  "Road & Rail": "Transportation",
+  Marine: "Transportation",
+  Banking: "Financials",
+  "Financial Services": "Financials",
+  Insurance: "Financials",
+  "Health Care": "Healthcare",
+  Pharmaceuticals: "Healthcare",
+  Biotechnology: "Healthcare",
+  Machinery: "Industrials",
+  "Electrical Equipment": "Industrials",
+  "Metals & Mining": "Materials",
+  "Basic Materials": "Materials",
+  Retail: "Consumer",
+  "Consumer Cyclical": "Consumer",
+  "Consumer Defensive": "Consumer",
+  Media: "Communication",
+  Communications: "Communication",
+  Telecommunication: "Communication",
+  "Communication Services": "Communication",
+};
+export const sectorGroup = (sector: string | null): string | null => (sector ? (SECTOR_GROUPS[sector] ?? sector) : null);
+
 export function sectorLabel(sector: string | null | undefined): string {
   if (!sector) return "לא ידוע";
   return SECTOR_LABELS[sector] ?? sector;
