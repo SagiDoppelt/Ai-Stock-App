@@ -12,12 +12,25 @@ function str(name: string): string | undefined {
   return v && v.trim() ? v.trim() : undefined;
 }
 
+function positiveInt(name: string, fallback: number): number {
+  const v = Number(str(name));
+  return Number.isInteger(v) && v > 0 ? v : fallback;
+}
+
 export const env = {
   get finnhubKey() {
     return str("FINNHUB_API_KEY");
   },
   get fmpKey() {
     return str("FMP_API_KEY");
+  },
+  /** Daily FMP calls the app allows itself. The free plan has 250; 20 are kept as a margin. */
+  get fmpDailyLimit() {
+    return positiveInt("FMP_DAILY_LIMIT", 230);
+  },
+  /** Finnhub's free plan allows 60 calls per minute. */
+  get finnhubPerMinute() {
+    return positiveInt("FINNHUB_PER_MINUTE", 55);
   },
   /** SEC asks automated clients to identify themselves: "AppName contact@example.com". */
   get secUserAgent() {

@@ -40,7 +40,7 @@ export class FmpClient {
   }
 
   async candles(symbol: string, from: string, to: string): Promise<Candle[]> {
-    const rows = await this.get<Row[]>("/historical-price-eod/full", { symbol, from, to }, 6 * 3600);
+    const rows = await this.get<Row[]>("/historical-price-eod/full", { symbol, from, to }, 12 * 3600);
     return (Array.isArray(rows) ? rows : [])
       .map((r) => ({
         date: String(r.date).slice(0, 10),
@@ -74,10 +74,12 @@ export class FmpClient {
 
   async statements(symbol: string, period: PeriodType, limit: number): Promise<FinancialStatements | null> {
     const params = { symbol, period: period === "annual" ? "annual" : "quarter", limit: String(limit) };
+    // Quarterly data is used only for revenue and margin trends, so two of the three calls are saved.
+    const annualOnly = (path: string) => (period === "annual" ? this.get<Row[]>(path, params, 86400) : Promise.resolve([]));
     const [inc, bal, cf] = await Promise.all([
       this.get<Row[]>("/income-statement", params, 86400),
-      this.get<Row[]>("/balance-sheet-statement", params, 86400),
-      this.get<Row[]>("/cash-flow-statement", params, 86400),
+      annualOnly("/balance-sheet-statement"),
+      annualOnly("/cash-flow-statement"),
     ]);
     if (!inc?.length) return null;
     const label = (r: Row) =>
@@ -180,7 +182,7 @@ export class FmpClient {
     const names: Record<string, string> = { "^GSPC": "S&P 500", "^IXIC": "Nasdaq Composite", "^DJI": "Dow Jones", "^RUT": "Russell 2000" };
     const out: IndexQuote[] = [];
     for (const sym of Object.keys(names)) {
-      const rows = await this.get<Row[]>("/quote", { symbol: sym }, 300);
+      const rows = await this.get<Row[]>("/quote", { symbol: sym }, 3600);
       const r = rows?.[0];
       if (!r || n(r.price) == null) continue;
       const to = new Date().toISOString().slice(0, 10);

@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { getPreferences } from "@/lib/db/repo";
 import { configStatus } from "@/lib/config/env";
+import { budgetStatus } from "@/lib/providers/request-budget";
 import { SettingsForm } from "@/components/portfolio/settings-form";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui/primitives";
 
@@ -24,6 +25,7 @@ export default function SettingsPage() {
 async function Content() {
   await connection();
   const cfg = configStatus();
+  const budget = cfg.dataMode === "live" ? await budgetStatus().catch(() => null) : null;
   const integrations = (
     <Card className="mt-4">
       <CardHeader title="חיבורי נתונים" subtitle="מוגדרים בשרת דרך משתני סביבה. המפתחות אף פעם לא מוצגים." />
@@ -36,6 +38,20 @@ async function Content() {
         <li className="flex justify-between">מסד נתונים <Badge>{cfg.database}</Badge></li>
         <li className="flex justify-between">דוחות מתוזמנים (CRON_SECRET) <Badge tone={cfg.cron ? "up" : "neutral"}>{cfg.cron ? "מוגדר" : "חסר"}</Badge></li>
       </ul>
+      {budget ? (
+        <div className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted">
+          {cfg.fmp ? (
+            <p>
+              מכסת FMP היום: נשארו <span className="tabular font-semibold text-text">{budget.fmp.remaining}</span> מתוך <span className="tabular">{budget.fmp.limit}</span> קריאות. מתאפסת ב-{budget.fmp.resetsAt}.
+            </p>
+          ) : null}
+          {cfg.finnhub ? (
+            <p>
+              Finnhub: <span className="tabular">{budget.finnhub.usedLastMinute}</span> קריאות בדקה האחרונה, מתוך <span className="tabular">{budget.finnhub.limit}</span>.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </Card>
   );
   let user;

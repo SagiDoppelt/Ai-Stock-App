@@ -33,6 +33,7 @@ import {
   type SymbolDataset,
 } from "@/lib/opportunities/engine";
 import { isoDate } from "@/lib/providers/http";
+import { runAsScan } from "@/lib/providers/request-budget";
 
 export const SYMBOL_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 
@@ -87,7 +88,9 @@ function wasRateLimited(r: StockReport): boolean {
 }
 
 export async function getStockReport(symbol: string, opts: { withNews?: boolean } = {}): Promise<StockReport> {
-  return memoize(`report:${symbol}:${opts.withNews !== false}`, (r) => (wasRateLimited(r) ? RATE_LIMIT_RETRY_MS : 5 * 60 * 1000), () => buildReport(symbol, opts));
+  return memoize(`report:${symbol}:${opts.withNews !== false}`, (r) => (wasRateLimited(r) ? RATE_LIMIT_RETRY_MS : 5 * 60 * 1000), () =>
+    opts.withNews === false ? runAsScan(() => buildReport(symbol, opts)) : buildReport(symbol, opts),
+  );
 }
 
 async function buildReport(symbol: string, opts: { withNews?: boolean }): Promise<StockReport> {

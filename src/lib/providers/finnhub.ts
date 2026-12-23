@@ -44,7 +44,7 @@ export class FinnhubClient implements FilingsProvider {
     const q = await this.get<{ c: number; d: number | null; dp: number | null; h: number; l: number; o: number; pc: number; t: number }>(
       "/quote",
       { symbol },
-      60,
+      180,
     );
     // Finnhub returns zeros for unknown symbols.
     if (!q || (!q.c && !q.pc)) return null;

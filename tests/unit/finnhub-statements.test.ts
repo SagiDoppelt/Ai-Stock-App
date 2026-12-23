@@ -93,7 +93,7 @@ describe("Finnhub without an FMP key", () => {
   });
   it("explains data the FMP plan does not include", async () => {
     stub(402, {});
-    await expect(new LiveProvider(undefined, "k").getCandles("AAPL", 30)).rejects.toMatchObject({ kind: "unauthorized" });
+    await expect(new LiveProvider(undefined, "k").getCandles("AAPL", 30)).rejects.toMatchObject({ kind: "plan_limit" });
   });
   it("lists only main SEC forms with sec.gov links", async () => {
     stub(200, [

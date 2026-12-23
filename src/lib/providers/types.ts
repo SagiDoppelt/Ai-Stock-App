@@ -56,7 +56,7 @@ export interface FilingsProvider {
 export class ProviderError extends Error {
   constructor(
     message: string,
-    public readonly kind: "not_configured" | "rate_limited" | "unauthorized" | "not_found" | "unavailable" | "bad_response",
+    public readonly kind: "not_configured" | "rate_limited" | "quota_exhausted" | "plan_limit" | "unauthorized" | "not_found" | "unavailable" | "bad_response",
     public readonly provider: string,
   ) {
     super(message);

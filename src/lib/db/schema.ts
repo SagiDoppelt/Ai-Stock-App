@@ -187,6 +187,19 @@ export const cachedMarketData = pgTable("cached_market_data", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/** Outgoing calls per provider and UTC day, so daily plan limits survive restarts. */
+export const providerUsage = pgTable(
+  "provider_usage",
+  {
+    provider: text("provider").notNull(),
+    day: date("day").notNull(),
+    used: integer("used").notNull().default(0),
+    /** Part of `used` spent by background scans. */
+    scanUsed: integer("scan_used").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.day] })],
+);
+
 export const analysisResults = pgTable(
   "analysis_results",
   {

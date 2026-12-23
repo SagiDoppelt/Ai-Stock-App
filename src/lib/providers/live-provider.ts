@@ -27,6 +27,7 @@ import type { FundamentalsProvider, MarketDataProvider, NewsProvider } from "./t
 import { FinnhubClient, requireKey } from "./finnhub";
 import { FmpClient } from "./fmp";
 import { isoDate, mapLimit } from "./http";
+import { isScan, runAsScan } from "./request-budget";
 
 export class LiveProvider implements MarketDataProvider, FundamentalsProvider, NewsProvider {
   readonly id = "live";
@@ -51,7 +52,12 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
     return Object.fromEntries(symbols.map((s, i) => [s, res[i]]));
   }
 
-  async getIndices(): Promise<IndexQuote[]> {
+  /** Shown on overview pages that refresh often, so it uses the background share of the quota. */
+  getIndices(): Promise<IndexQuote[]> {
+    return runAsScan(() => this.loadIndices());
+  }
+
+  private async loadIndices(): Promise<IndexQuote[]> {
     if (this.fmpKey) {
       const ix = await this.fmp.indexQuotes().catch(() => []);
       if (ix.length) return ix;
@@ -80,7 +86,8 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
   }
 
   async getProfile(symbol: string): Promise<CompanyProfile | null> {
-    if (this.fmpKey) {
+    // Scans need only name and sector, which Finnhub has.
+    if (this.fmpKey && !(isScan() && this.finnhubKey)) {
       const p = await this.fmp.profile(symbol).catch(() => null);
       if (p) return p;
     }
@@ -136,7 +143,7 @@ export class LiveProvider implements MarketDataProvider, FundamentalsProvider, N
   async getConsensus(symbol: string): Promise<AnalystConsensus | null> {
     const rec = await this.fh.recommendations(symbol);
     if (!rec) return null;
-    const pt = this.fmpKey ? await this.fmp.priceTarget(symbol).catch(() => null) : null;
+    const pt = this.fmpKey && !isScan() ? await this.fmp.priceTarget(symbol).catch(() => null) : null;
     return pt ? { ...rec, ...pt, attribution: `${rec.attribution}. מחירי יעד דרך FMP` } : rec;
   }
 

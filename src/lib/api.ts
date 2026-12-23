@@ -15,7 +15,7 @@ export function apiError(e: unknown): NextResponse {
   if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
   if (e instanceof PortfolioError) return NextResponse.json({ error: e.message }, { status: 422 });
   if (e instanceof ProviderError) {
-    const status = e.kind === "rate_limited" ? 429 : e.kind === "not_found" ? 404 : e.kind === "not_configured" ? 503 : 502;
+    const status = e.kind === "rate_limited" || e.kind === "quota_exhausted" ? 429 : e.kind === "not_found" ? 404 : e.kind === "not_configured" ? 503 : 502;
     return NextResponse.json({ error: e.message, kind: e.kind }, { status });
   }
   console.error("[api] unexpected error", e);

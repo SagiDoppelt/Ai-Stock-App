@@ -1,16 +1,24 @@
 import "server-only";
+import { isBudgeted, withBudget } from "./request-budget";
 import { ProviderError } from "./types";
 
 /**
  * Fetch JSON with a timeout, mapping HTTP failures to ProviderError kinds.
- * `revalidateSeconds` lets Next.js cache the response (data cache) so we
- * don't exceed vendor rate limits.
+ * Providers with plan limits go through the request budget, which caches in the
+ * database: the Next.js cache is skipped on a hard refresh in development.
  */
-export async function fetchJson<T>(
-  provider: string,
-  url: string,
-  opts: { revalidateSeconds?: number; headers?: Record<string, string>; timeoutMs?: number } = {},
-): Promise<T> {
+interface FetchOptions {
+  revalidateSeconds?: number;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+export async function fetchJson<T>(provider: string, url: string, opts: FetchOptions = {}): Promise<T> {
+  if (isBudgeted(provider)) return withBudget(provider, url, opts.revalidateSeconds ?? 300, () => request<T>(provider, url, opts, true));
+  return request<T>(provider, url, opts, false);
+}
+
+async function request<T>(provider: string, url: string, opts: FetchOptions, budgeted: boolean): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 10000);
   let res: Response;
@@ -18,7 +26,7 @@ export async function fetchJson<T>(
     res = await fetch(url, {
       headers: { Accept: "application/json", ...opts.headers },
       signal: controller.signal,
-      next: { revalidate: opts.revalidateSeconds ?? 300 },
+      ...(budgeted ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidateSeconds ?? 300 } }),
     });
   } catch (e) {
     throw new ProviderError(
@@ -30,7 +38,7 @@ export async function fetchJson<T>(
     clearTimeout(timer);
   }
   if (res.status === 429) throw new ProviderError(`הגעת למגבלת הקריאות של ${provider}. נסה שוב בעוד כמה רגעים.`, "rate_limited", provider);
-  if (res.status === 402) throw new ProviderError(`התוכנית הנוכחית ב-${provider} לא כוללת את הנתונים האלה.`, "unauthorized", provider);
+  if (res.status === 402) throw new ProviderError(`התוכנית הנוכחית ב-${provider} לא כוללת את הנתונים האלה.`, "plan_limit", provider);
   if (res.status === 401 || res.status === 403)
     throw new ProviderError(`${provider} דחה את מפתח ה-API, או שהתוכנית שלך לא כוללת את הנתונים האלה.`, "unauthorized", provider);
   if (res.status === 404) throw new ProviderError(`${provider}: לא נמצא.`, "not_found", provider);
