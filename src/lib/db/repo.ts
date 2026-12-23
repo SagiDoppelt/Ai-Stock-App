@@ -214,6 +214,20 @@ export async function deleteTransaction(db: Db, userId: string, portfolioId: str
   await db.delete(s.transactions).where(and(eq(s.transactions.id, txId), eq(s.transactions.portfolioId, portfolioId)));
 }
 
+/**
+ * Removes every transaction of one stock from a portfolio. `expectedIds` is what the
+ * user was shown; if the ledger changed since then nothing is deleted.
+ */
+export async function removeHolding(db: Db, userId: string, portfolioId: string, symbol: string, expectedIds: string[]) {
+  const sym = symbol.toUpperCase();
+  const current = (await listTransactions(db, userId, portfolioId)).filter((t) => t.symbol === sym).map((t) => t.id);
+  if (!current.length) throw new NotFoundError("המניה");
+  if (current.length !== expectedIds.length || current.some((id) => !expectedIds.includes(id))) {
+    throw new PortfolioError("התיק השתנה מאז ההצעה, ולכן לא נמחק דבר. בקשו שוב.");
+  }
+  await db.delete(s.transactions).where(and(eq(s.transactions.portfolioId, portfolioId), inArray(s.transactions.id, current)));
+}
+
 export { PortfolioError };
 
 // ---------------------------------------------------------------- reports & analysis cache

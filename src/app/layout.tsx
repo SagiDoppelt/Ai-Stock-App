@@ -6,6 +6,7 @@ import { MobileNav, Sidebar } from "@/components/layout/sidebar";
 import { SearchBar } from "@/components/layout/search-bar";
 import { MarketStatusBadge, ThemeToggle } from "@/components/layout/header-widgets";
 import { DataModeBadge, UserMenu } from "@/components/layout/user-menu";
+import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -50,6 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </main>
           </div>
         </div>
+        <Suspense fallback={null}>
+          <AssistantLauncher />
+        </Suspense>
       </body>
     </html>
   );

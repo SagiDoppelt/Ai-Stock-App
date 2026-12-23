@@ -81,3 +81,11 @@ export const topicSuggestionSchema = z.object({
   action: z.enum(["follow", "dismiss"]),
   reason: z.string().max(500).nullish(),
 });
+
+// ---------------------------------------------------------------- assistant
+export const assistantMessageSchema = z.object({
+  conversationId: z.string().uuid().nullish(),
+  message: z.string().trim().min(1, "כתבו שאלה").max(1000, "עד 1000 תווים"),
+});
+
+export const assistantDecisionSchema = z.object({ decision: z.enum(["confirm", "cancel"]) });

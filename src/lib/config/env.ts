@@ -45,6 +45,14 @@ export const env = {
   get aiModel() {
     return str("AI_MODEL") ?? "claude-opus-5-5";
   },
+  /** Assistant messages one user may send per day. */
+  get assistantDailyLimit() {
+    return positiveInt("ASSISTANT_DAILY_LIMIT", 30);
+  },
+  /** Assistant messages all users together may send per day. */
+  get assistantGlobalDailyLimit() {
+    return positiveInt("ASSISTANT_GLOBAL_DAILY_LIMIT", 200);
+  },
   get databaseUrl() {
     return str("DATABASE_URL");
   },

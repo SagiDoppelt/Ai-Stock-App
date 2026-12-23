@@ -3,7 +3,7 @@
  * The first four tables follow Better Auth's core schema.
  * Every user-owned table references user.id with ON DELETE CASCADE.
  */
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, date } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, date } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -320,4 +320,71 @@ export const topicSuggestions = pgTable(
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.topicId] })],
+);
+
+// ---------------------------------------------------------------- in-app assistant (added in 0004, additive only)
+
+export const assistantConversations = pgTable(
+  "assistant_conversations",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("assistant_conversations_user_idx").on(t.userId, t.updatedAt)],
+);
+
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: text("id").primaryKey(),
+    /** Insertion order inside a conversation. */
+    seq: serial("seq").notNull(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => assistantConversations.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    text: text("text").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("assistant_messages_conversation_idx").on(t.conversationId, t.seq)],
+);
+
+/** Changes the assistant proposed. Nothing runs until the user confirms the row in the UI. */
+export const assistantActions = pgTable(
+  "assistant_actions",
+  {
+    id: text("id").primaryKey(),
+    seq: serial("seq").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => assistantConversations.id, { onDelete: "cascade" }),
+    /** The assistant message that shows the confirm card. */
+    messageId: text("message_id").notNull(),
+    payload: jsonb("payload").notNull(),
+    summary: text("summary").notNull(),
+    status: text("status", { enum: ["pending", "done", "cancelled", "failed"] }).notNull().default("pending"),
+    error: text("error"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    resolvedAt: ts("resolved_at"),
+  },
+  (t) => [index("assistant_actions_conversation_idx").on(t.conversationId, t.seq)],
+);
+
+/** Messages sent per day. `scope` is a user id, or "*" for everyone together. */
+export const assistantUsage = pgTable(
+  "assistant_usage",
+  {
+    scope: text("scope").notNull(),
+    day: date("day").notNull(),
+    used: integer("used").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.day] })],
 );

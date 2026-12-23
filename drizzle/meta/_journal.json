@@ -29,6 +29,13 @@
       "when": 1798020554583,
       "tag": "0003_optional_quantity",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798021264969,
+      "tag": "0004_assistant",
+      "breakpoints": true
     }
   ]
 }
