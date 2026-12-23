@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const results = await p.market.search(q);
     return NextResponse.json({
       results,
-      warning: p.mode === "demo" ? "Demo mode: only fictional X- companies are searchable." : null,
+      warning: p.mode === "demo" ? "מצב דמו: אפשר לחפש רק חברות בדיוניות שהסימול שלהן מתחיל ב-X-." : null,
     });
   } catch (e) {
     return apiError(e);
