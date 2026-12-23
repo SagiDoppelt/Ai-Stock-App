@@ -180,6 +180,9 @@ describe("agent loop", () => {
   it("never forces a tool and returns tool results to the model", async () => {
     const t = await turn(alice, "מה המחיר?", [callTool("get_stock_summary", { symbol: "X-CHIP" }), say("הנה")]);
     expect(t.calls).toHaveLength(2);
+    // Detailed answers are allowed: the short insight format is only for explanations.
+    expect(t.calls[0].max_tokens).toBeGreaterThanOrEqual(4000);
+    expect(t.calls[0].output_config).not.toHaveProperty("format");
     expect(t.calls[0]).toMatchObject({ tool_choice: { type: "auto" }, thinking: { type: "adaptive" } });
     expect(t.calls[1].messages.at(-1)).toMatchObject({ role: "user", content: [{ type: "tool_result", is_error: false }] });
     expect(t.last).toMatchObject({ type: "done", text: "הנה" });
