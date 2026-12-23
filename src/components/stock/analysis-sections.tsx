@@ -23,7 +23,7 @@ const PRESSURE_LABELS: Record<string, string> = {
   unavailable: "לא זמין",
 };
 
-const NEEDS_HISTORY = "החישוב כאן מבוסס על היסטוריית מחירים יומית.";
+const NEEDS_HISTORY = "היסטוריית המחירים לא נטענה.";
 
 /** False when there is no price history and no temporary error to report. */
 export const hasPriceHistory = (r: StockReport) => r.candles.data.length > 0 || visibleError(r.candles) != null;
@@ -53,7 +53,7 @@ export function KeyMetricsSection({ r }: { r: StockReport }) {
       {error ? <ErrorState message={error} /> : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         <MetricStat label="שווי שוק" value={r.profile.data?.marketCap} text={fmtCompact(r.profile.data?.marketCap)} />
-        <MetricStat label="מכפיל רווח עתידי" value={m?.forwardPE} text={fmtNumber(m?.forwardPE, 1)} hint="מחיר ÷ תחזית הרווח למניה" />
+        <MetricStat label="מכפיל רווח עתידי" value={m?.forwardPE} text={fmtNumber(m?.forwardPE, 1)} />
         <MetricStat label="מכפיל רווח היסטורי" value={m?.trailingPE} text={fmtNumber(m?.trailingPE, 1)} />
         <MetricStat label="חוב / הון" value={m?.debtToEquity} text={fmtNumber(m?.debtToEquity)} />
         <MetricStat label="מרווח תפעולי" value={m?.operatingMargin} text={fmtPct(m?.operatingMargin)} />
@@ -230,7 +230,7 @@ export function SegmentsSection({ r }: { r: StockReport }) {
     <Card>
       <CardHeader
         title="מגזרי פעילות"
-        subtitle="הכנסות לפי מגזר מתוך הדיווחים של החברה (10-K), דרך ספק הנתונים. מנועי הצמיחה נגזרים ממגמות המגזרים. תחזית ההנהלה דורשת את מסמכי המקור."
+        subtitle="הכנסות לפי מגזר מתוך הדיווחים של החברה (10-K), דרך ספק הנתונים."
         action={<DataFreshness meta={seg?.meta} />}
       />
       {error ? <ErrorState title="נתוני המגזרים לא נטענו" message={error} /> : null}
@@ -280,8 +280,8 @@ function SegmentTable({ seg }: { seg: NonNullable<StockReport["segments"]["data"
         </table>
       </div>
       <p className="mt-2 text-xs text-muted">
-        <span className="font-medium text-text">מנועי צמיחה (כלל: מגזר שמהווה לפחות 10% מההכנסות וצומח ביותר מ-10% בשנה): </span>
-        {drivers.length ? drivers.map((d) => d.name).join(", ") : "אף מגזר לא עומד בכלל בשנה האחרונה."}
+        <span className="font-medium text-text">מנועי צמיחה: </span>
+        {drivers.length ? drivers.map((d) => d.name).join(", ") : "לא בלט מגזר צומח בשנה האחרונה."}
       </p>
     </>
   );
@@ -329,7 +329,7 @@ export function TechnicalSection({ r }: { r: StockReport }) {
   const signalTone = (s: string) => (s === "bullish" ? "up" : s === "bearish" ? "down" : s === "neutral" ? "neutral" : "warn") as "up" | "down" | "neutral" | "warn";
   return (
     <Card>
-      <CardHeader title="מדדים טכניים" subtitle="מחושבים בקוד ממחירי הסגירה היומיים. הפרשנות לפי כללי ספר הלימוד, לא תחזית." />
+      <CardHeader title="מדדים טכניים" subtitle="תמונת מצב, לא תחזית." />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {r.indicators.map((i) => (
           <div key={i.name} className="rounded-lg border border-border p-3">
@@ -363,7 +363,7 @@ export function PatternsSection({ r }: { r: StockReport }) {
   if (r.candles.error) return <NeedsHistory title="תבניות גרף" error={r.candles.error} />;
   return (
     <Card>
-      <CardHeader title="תבניות גרף" subtitle="תבנית מסומנת כמזוהה רק כשכל הקריטריונים המתועדים מתקיימים." />
+      <CardHeader title="תבניות גרף" />
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {r.patterns.map((p) => (
           <div key={p.id} className={cx("rounded-lg border p-3", p.detected ? "border-accent/40 bg-accent/5" : "border-border")}>
@@ -371,8 +371,7 @@ export function PatternsSection({ r }: { r: StockReport }) {
               <span className="text-sm font-medium">{p.name}</span>
               <Badge tone={p.detected ? "accent" : "neutral"}>{p.detected ? "זוהתה" : "לא זוהתה"}</Badge>
             </div>
-            <p className="mt-1 text-xs">{p.details}</p>
-            <p className="mt-1 text-[11px] text-muted">קריטריונים: {p.criteria}</p>
+            {p.detected ? <p className="mt-1 text-xs">{p.details}</p> : null}
           </div>
         ))}
       </div>
@@ -386,7 +385,7 @@ export function VolumeSection({ r }: { r: StockReport }) {
   const v = r.volume;
   return (
     <Card>
-      <CardHeader title="ניתוח נפח מסחר" subtitle="הלחץ הוא הערכה לפי כיוון המחיר היומי והנפח, ולא מדידה של פקודות קנייה ומכירה בפועל." />
+      <CardHeader title="ניתוח נפח מסחר" subtitle="לחץ הקנייה והמכירה הוא הערכה, לא מדידה של פקודות בפועל." />
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
         <Stat label="נפח אחרון" value={fmtCompact(v.latestVolume, "")} />
         <Stat label="ממוצע 20 יום" value={fmtCompact(v.avgVolume20, "")} />

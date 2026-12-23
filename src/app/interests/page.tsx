@@ -39,7 +39,7 @@ async function Content() {
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
       <div className="space-y-4 xl:col-span-2">
         <Card>
-          <CardHeader title="נושאים שבחרתי" subtitle="לחיצה מוסיפה או מסירה. אלה תחומי העניין המפורשים שלך, והם מקבלים את המשקל הגבוה ביותר בדירוג." />
+          <CardHeader title="נושאים שבחרתי" subtitle="לחיצה מוסיפה או מסירה." />
           <TopicPicker topics={TOPICS.map((t) => ({ id: t.id, label: t.label }))} selected={selected} />
         </Card>
         <Card>
@@ -51,7 +51,7 @@ async function Content() {
           <InterestDescription initial={v.description} followed={Object.keys(selected)} />
         </Card>
         <Card>
-          <CardHeader title="מה למדנו מהמשוב שלך" subtitle="כל סימון כן/לא מזיז את המשקל של הנושאים והחברות בפריט. סימון שלילי אחד לא מבטל נושא." />
+          <CardHeader title="מה למדנו מהמשוב שלך" subtitle="לפי מה שסימנת כן או לא בפיד. אפשר למחוק כל דבר מהרשימה." />
           <LearnedPreferences rows={v.learned} />
         </Card>
       </div>

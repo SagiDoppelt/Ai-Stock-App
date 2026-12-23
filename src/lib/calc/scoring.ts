@@ -132,7 +132,7 @@ export function computeResearchScore(i: ScoreInputs): ResearchScore {
   let status: ResearchScore["status"];
   if (coverage < 0.5 || overall == null) {
     status = "Insufficient Data";
-    reasons.push(`רק ל-${Math.round(coverage * 100)}% ממודל הניקוד יש נתונים.`);
+    reasons.push("אין מספיק נתונים כדי לדרג את המניה.");
   } else {
     const health = cats.find((c) => c.id === "financial_health")?.score;
     const mom = cats.find((c) => c.id === "technical_momentum")?.score;
@@ -140,12 +140,11 @@ export function computeResearchScore(i: ScoreInputs): ResearchScore {
     else if (overall >= 60) status = "Attractive for Further Research";
     else status = "Neutral";
     for (const c of withData) {
-      if ((c.score as number) >= 70) reasons.push(`${c.label}: חזק (${c.score}/100).`);
-      else if ((c.score as number) <= 30) reasons.push(`${c.label}: חלש (${c.score}/100).`);
+      if ((c.score as number) >= 70) reasons.push(`${c.label}: חזק.`);
+      else if ((c.score as number) <= 30) reasons.push(`${c.label}: חלש.`);
     }
     if (health != null && health < 25) reasons.push("מדדי המאזן והרווחיות חלשים.");
     if (mom != null && mom < 15) reasons.push("המחיר במגמת ירידה בולטת.");
-    if (coverage < 1) reasons.push(`הציון מוכפל בכיסוי הנתונים (${Math.round(coverage * 100)}%).`);
   }
   return { overall, rawWeighted: rawWeighted == null ? null : Math.round(rawWeighted), coverage, categories: cats, status, reasons };
 }

@@ -194,8 +194,8 @@ async function buildReport(symbol: string, opts: { withNews?: boolean }): Promis
   const risks: string[] = [];
   for (const cat of score.categories) {
     if (cat.score == null) continue;
-    if (cat.score >= 70) strengths.push(`${cat.label}: ${cat.score}/100 (${cat.inputsUsed.join(", ")})`);
-    if (cat.score <= 30) risks.push(`${cat.label}: ${cat.score}/100 (${cat.inputsUsed.join(", ")})`);
+    if (cat.score >= 70) strengths.push(`${cat.label} (${cat.inputsUsed.join(", ")})`);
+    if (cat.score <= 30) risks.push(`${cat.label}: חלש (${cat.inputsUsed.join(", ")})`);
   }
   for (const pt of patterns) {
     if (!pt.detected) continue;

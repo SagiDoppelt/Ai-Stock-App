@@ -32,7 +32,7 @@ const COLS: { key: Key; label: string; numeric?: boolean; render: (r: DiscoveryR
   { key: "debtToEquity", label: "חוב/הון", numeric: true, render: (r) => fmtNumber(r.debtToEquity) },
   { key: "rsi14", label: "RSI", numeric: true, render: (r) => <span>{fmtNumber(r.rsi14, 0)}{r.aboveSma50 != null ? <span className="ms-1 text-[10px] text-muted">{r.aboveSma50 ? ">SMA50" : "<SMA50"}</span> : null}</span> },
   { key: "analystBuyRatio", label: "% המלצות קנייה", numeric: true, title: "שיעור דירוגי קנייה וקנייה חזקה (אנליסטים חיצוניים)", render: (r) => fmtPct(r.analystBuyRatio, 0) },
-  { key: "score", label: "ציון", numeric: true, title: "ציון המחקר של StockScope (מותאם לכיסוי הנתונים)", render: (r) => <span title={`${SCORE_STATUS_LABELS[r.status as ResearchScore["status"]] ?? r.status} · כיסוי ${Math.round(r.coverage * 100)}%${r.missing.length ? ` · חסר: ${r.missing.join(", ")}` : ""}`}><span className="font-semibold">{r.score ?? "—"}</span><div className="text-[10px] text-muted">{Math.round(r.coverage * 100)}% נתונים</div></span> },
+  { key: "score", label: "ציון", numeric: true, title: "ציון המחקר", render: (r) => <span title={SCORE_STATUS_LABELS[r.status as ResearchScore["status"]] ?? r.status} className="font-semibold">{r.score ?? "—"}</span> },
 ];
 
 export function StockTable({ rows }: { rows: DiscoveryRow[] }) {

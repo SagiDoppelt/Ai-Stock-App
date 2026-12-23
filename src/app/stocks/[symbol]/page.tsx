@@ -115,25 +115,25 @@ async function StockContent({ params }: { params: Promise<{ symbol: string }> })
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="חוזקות" subtitle="מתוך קטגוריות הניקוד והתבניות שזוהו." />
+          <CardHeader title="חוזקות" />
           {r.strengths.length ? (
             <ul className="list-disc space-y-1 ps-4 text-sm">{r.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
           ) : (
-            <p className="text-sm text-muted">אף קטגוריה לא קיבלה 70 ומעלה ולא זוהתה תבנית חיובית.</p>
+            <p className="text-sm text-muted">לא בלטו חוזקות בנתונים הזמינים.</p>
           )}
         </Card>
         <Card>
-          <CardHeader title="סיכונים" subtitle="קטגוריות חלשות ומינוף." />
+          <CardHeader title="סיכונים" />
           {r.risks.length ? (
             <ul className="list-disc space-y-1 ps-4 text-sm">{r.risks.map((s) => <li key={s}>{s}</li>)}</ul>
           ) : (
-            <p className="text-sm text-muted">אין דגלי סיכון לפי הכללים. זה לא אומר שהמניה בסיכון נמוך.</p>
+            <p className="text-sm text-muted">לא בלטו סיכונים בנתונים הזמינים. זה לא אומר שהמניה בסיכון נמוך.</p>
           )}
         </Card>
       </div>
 
       <Card>
-        <CardHeader title="סיכום מחקר בעזרת AI" subtitle="אופציונלי. נכתב רק מהנתונים שבעמוד הזה, והמספרים מגיעים מקוד דטרמיניסטי." />
+        <CardHeader title="סיכום מחקר בעזרת AI" subtitle="אופציונלי. נכתב רק מהנתונים שבעמוד הזה, והמספרים מגיעים מנתוני האפליקציה." />
         <AiExplainButton endpoint="/api/ai/explain" body={{ type: "stock", symbol }} label="יצירת סיכום מחקר בעזרת AI" />
       </Card>
 

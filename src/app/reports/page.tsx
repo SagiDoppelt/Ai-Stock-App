@@ -21,7 +21,7 @@ export default function ReportsPage(props: PageProps<"/reports">) {
     <>
       <PageHeader
         title="דוחות שוק"
-        subtitle="דוחות לפני פתיחת המסחר ואחרי סגירתו בבורסה האמריקאית (שעון ניו יורק, לפי לוח החגים והימים המקוצרים של NYSE). הדוחות נוצרים לפי לוח זמנים בענן או לפי בקשה. כל החלקים מחושבים מנתוני הספק, והסיכום של ה-AI הוא אופציונלי."
+        subtitle="סיכומים לפני פתיחת המסחר בבורסה האמריקאית ואחרי סגירתו."
       />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Content searchParams={props.searchParams} />

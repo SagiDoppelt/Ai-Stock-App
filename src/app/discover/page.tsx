@@ -5,8 +5,7 @@ import { getUniverseReports, reportToScreenerRow } from "@/lib/services/stock-se
 import { coveredReports, visibleErrors } from "@/lib/services/coverage";
 import { getProviders } from "@/lib/providers";
 import { StockTable, type DiscoveryRow } from "@/components/stock/stock-table";
-import { Card, CardHeader, DemoBanner, Disclaimer, ErrorState, PageHeader, Skeleton } from "@/components/ui/primitives";
-import { SCORE_WEIGHTS } from "@/lib/calc/scoring";
+import { DemoBanner, Disclaimer, ErrorState, PageHeader, Skeleton } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "סינון מניות" };
 
@@ -15,23 +14,11 @@ export default function DiscoverPage() {
     <>
       <PageHeader
         title="סינון מניות"
-        subtitle="מצא מניות שכדאי לחקור. אפשר למיין לפי כל עמודה, וערכים חסרים תמיד מופיעים בסוף. ציון המחקר שקוף ומותאם לכיסוי הנתונים, כך שנתונים חסרים יכולים רק להוריד אותו."
+        subtitle="מצאו מניות שכדאי לחקור. לחיצה על כותרת עמודה ממיינת לפיה. הציון עוזר לבחור מה לבדוק קודם, ואינו המלצה."
       />
       <Suspense fallback={<Skeleton className="h-[480px]" />}>
         <Content />
       </Suspense>
-      <Card className="mt-4">
-        <CardHeader title="איך ציון המחקר עובד" />
-        <ul className="list-disc space-y-1 ps-4 text-xs text-muted">
-          <li>
-            חמש קטגוריות במשקלים: צמיחה {SCORE_WEIGHTS.growth * 100}%, תמחור {SCORE_WEIGHTS.valuation * 100}%, איתנות פיננסית {SCORE_WEIGHTS.financial_health * 100}%, מומנטום טכני{" "}
-            {SCORE_WEIGHTS.technical_momentum * 100}%, קונצנזוס אנליסטים {SCORE_WEIGHTS.analyst_consensus * 100}%.
-          </li>
-          <li>כל קטגוריה מקבלת 0–100 לפי כללים לינאריים על הנתונים שלה (מוצגים בכל עמוד מניה).</li>
-          <li>הציון הכולל = ממוצע משוקלל של הקטגוריות שיש להן נתונים × כיסוי הנתונים. מתחת ל-50% כיסוי הסטטוס הוא “אין מספיק נתונים”.</li>
-          <li>הציון מדרג מניות להמשך מחקר. הוא לא חוזה תשואות ואינו המלצה.</li>
-        </ul>
-      </Card>
       <Disclaimer />
     </>
   );

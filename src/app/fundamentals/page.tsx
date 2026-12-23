@@ -60,7 +60,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
     <div className="space-y-4">
       {getProviders().mode === "demo" ? <DemoBanner /> : null}
       <Card>
-        <CardHeader title="סורק מניות" subtitle="ברירות מחדל: צמיחת EPS שנתית > 10%, צמיחת הכנסות שנתית > 20%, חוב להון < 1, מכפיל רווח עתידי < 30, אופק תחזית מועדף 5 שנים. השאירו שדה ריק כדי לבטל את הסינון שלו." />
+        <CardHeader title="סורק מניות" subtitle="בחרו מה חשוב לכם. שדה ריק לא מסנן." />
         {!parsed.success ? <ErrorState title="ערכי סינון לא תקינים, הוחלו ברירות המחדל" message={parsed.error.issues.map((i) => i.message).join("; ")} /> : null}
         <form method="get" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
           <label className="text-xs text-muted">

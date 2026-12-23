@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getOpportunities } from "@/lib/services/market-service";
 import { OpportunityCard } from "@/components/stock/cards";
 import { AiExplainButton } from "@/components/stock/actions";
-import { Card, CardHeader, DemoBanner, Disclaimer, EmptyState, ErrorState, LoadingCards, PageHeader, cx } from "@/components/ui/primitives";
+import { DemoBanner, Disclaimer, EmptyState, ErrorState, LoadingCards, PageHeader, cx } from "@/components/ui/primitives";
 import type { OpportunityKind } from "@/lib/opportunities/engine";
 import { fmtDateTime } from "@/lib/format";
 
@@ -16,7 +16,7 @@ const TABS: { id: "all" | OpportunityKind; label: string; description: string }[
   { id: "earnings", label: "דוחות", description: "הפתעות ברווחים, האצה בהכנסות והרחבת מרווחים מתוך התוצאות המדווחות." },
   { id: "fundamental", label: "פונדמנטלי", description: "צמיחה צפויה בתמחור סביר (לפי הערכות אנליסטים)." },
   { id: "technical", label: "גרפים", description: "פריצות, תחתיות כפולות, חציות MACD, תיקונים במכירת יתר, זינוקי נפח ושבירות." },
-  { id: "geopolitical", label: "גיאופוליטיקה ומאקרו", description: "חדשות שתואמות לנושאים מתועדים, ונבדקות מול תגובת הסקטור בפועל." },
+  { id: "geopolitical", label: "גיאופוליטיקה ומאקרו", description: "חדשות על אירועים בעולם, ומה קרה מאז למניות בסקטור." },
 ];
 
 export default function OpportunitiesPage(props: PageProps<"/opportunities">) {
@@ -24,7 +24,7 @@ export default function OpportunitiesPage(props: PageProps<"/opportunities">) {
     <>
       <PageHeader
         title="מכ״ם הזדמנויות"
-        subtitle="רעיונות מחקר שזוהו בדוחות כספיים, בגרפי מחירים ובחדשות גיאופוליטיות ומאקרו. לכל רעיון מוצגים הכלל שהפעיל אותו, הראיות, המקורות והסיכונים. אלה נקודות פתיחה למחקר, לא המלצות קנייה או מכירה."
+        subtitle="רעיונות מחקר שזוהו בדוחות כספיים, בגרפי מחירים ובחדשות גיאופוליטיות ומאקרו. לכל רעיון מוצגים הראיות, המקורות והסיכונים. אלה נקודות פתיחה למחקר, לא המלצות קנייה או מכירה."
       />
       <Suspense fallback={<LoadingCards count={6} height="h-48" />}>
         <Content searchParams={props.searchParams} />
@@ -76,7 +76,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
       {newsError ? <ErrorState title="פיד החדשות לא זמין, ולכן ייתכן שחסרים אותות גיאופוליטיים" message={newsError} /> : null}
       {dataErrors.length ? <ErrorState title="חלק מנתוני השוק לא נטענו" message={dataErrors.join(" · ")} /> : null}
       {list.length === 0 ? (
-        <EmptyState title="אין אותות שתואמים לסינון" description="אף כלל לא הופעל בקטגוריה הזו עם הנתונים הזמינים כרגע." />
+        <EmptyState title="אין אותות שתואמים לסינון" description="לא נמצאו כרגע רעיונות בקטגוריה הזו." />
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {list.map((o) => (
@@ -89,15 +89,6 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
           ))}
         </div>
       )}
-      <Card>
-        <CardHeader title="איך האותות עובדים" />
-        <ul className="list-disc space-y-1 ps-4 text-xs text-muted">
-          <li>כל אות נוצר מכלל מתועד בקוד (אפשר לפתוח “הכלל והסיכונים” בכל כרטיס). שום דבר לא נוצר על ידי AI.</li>
-          <li>עוצמת האות (0–100) מודדת כמה רחוק מעבר לסף הכלל הופעל. זו לא הסתברות לרווח.</li>
-          <li>אותות גיאופוליטיים ממפים חדשות לנטיות היסטוריות של סקטורים, ומראים אם תנועת המחיר בפועל מאז הכתבה הראשונה מאשרת את הנושא או סותרת אותו.</li>
-          <li>שמועות ודיווחים בנוסח “גורמים המעורים בפרטים” מסומנים כלא מאומתים ותורמים פחות לעוצמה.</li>
-        </ul>
-      </Card>
     </div>
   );
 }

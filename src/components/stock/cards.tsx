@@ -42,7 +42,7 @@ export function OpportunityCard({ o, compact = false }: { o: Opportunity; compac
         <Badge tone="accent">{kindLabel[o.kind]}</Badge>
         <Badge tone={tone}>{o.direction === "potential_tailwind" ? "▲ רוח גבית אפשרית" : o.direction === "potential_headwind" ? "▼ רוח נגדית אפשרית" : "◆ השפעה מעורבת"}</Badge>
         {o.isDemo ? <Badge tone="warn">דמו</Badge> : null}
-        <span className="ms-auto text-[11px] text-muted" title="עוצמת הטריגר לפי כללים, לא הסתברות">
+        <span className="ms-auto text-[11px] text-muted">
           עוצמת האות <span className="tabular font-semibold text-text">{o.strength}</span>/100
         </span>
       </div>
@@ -85,10 +85,7 @@ export function OpportunityCard({ o, compact = false }: { o: Opportunity; compac
             </p>
           ) : null}
           <details className="text-xs text-muted">
-            <summary className="cursor-pointer select-none hover:text-text">הכלל והסיכונים</summary>
-            <p className="mt-1">
-              <span className="font-medium text-text">הכלל:</span> {o.rule}
-            </p>
+            <summary className="cursor-pointer select-none hover:text-text">סיכונים</summary>
             <ul className="mt-1 list-disc ps-4">
               {o.risks.map((r) => (
                 <li key={r}>{r}</li>
@@ -156,14 +153,13 @@ export function ResearchConclusionCard({ score }: { score: ResearchScore }) {
     <Card>
       <CardHeader
         title="מסקנת המחקר"
-        subtitle="סיכום מבוסס כללים של הנתונים שלמטה. לא המלצה."
+        subtitle="סיכום של הנתונים שלמטה. לא המלצה."
         action={<Badge tone={statusTone[score.status]}>{SCORE_STATUS_LABELS[score.status]}</Badge>}
       />
       <div className="flex items-end gap-3">
         <p className="tabular text-4xl font-semibold">{score.overall ?? "—"}</p>
         <p className="pb-1 text-xs text-muted">
-          / 100 ציון מחקר · כיסוי נתונים {Math.round(score.coverage * 100)}%
-          {score.rawWeighted != null && score.coverage < 1 ? ` (ציון לפני התאמה לכיסוי: ${score.rawWeighted})` : ""}
+          / 100 ציון מחקר{score.coverage < 1 ? " · חלק מהנתונים חסרים" : ""}
         </p>
       </div>
       <ul className="mt-2 list-disc space-y-0.5 ps-4 text-xs text-muted">
@@ -173,17 +169,9 @@ export function ResearchConclusionCard({ score }: { score: ResearchScore }) {
       </ul>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {score.categories.filter((c) => c.score != null).map((c) => (
-          <div key={c.id} className="rounded-lg border border-border p-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium">
-                {c.label} <span className="text-muted">({Math.round(c.weight * 100)}%)</span>
-              </span>
-              <span className="tabular font-semibold">{c.score}</span>
-            </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded bg-surface-2" aria-hidden>
-              <div className={cx("h-full rounded", (c.score ?? 0) >= 60 ? "bg-up" : (c.score ?? 0) >= 35 ? "bg-warn" : "bg-down")} style={{ width: `${c.score ?? 0}%` }} />
-            </div>
-            <p className="mt-1 text-[11px] text-muted">{c.formula}</p>
+          <div key={c.id} className="flex items-center justify-between rounded-lg border border-border p-2 text-xs">
+            <span className="font-medium">{c.label}</span>
+            <Badge tone={c.score! >= 70 ? "up" : c.score! <= 30 ? "down" : "neutral"}>{c.score! >= 70 ? "חזק" : c.score! <= 30 ? "חלש" : "בינוני"}</Badge>
           </div>
         ))}
       </div>

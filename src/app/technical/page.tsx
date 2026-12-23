@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "ניתוח טכני" };
 export default function TechnicalPage(props: PageProps<"/technical">) {
   return (
     <>
-      <PageHeader title="ניתוח טכני" subtitle="גרפים אינטראקטיביים, RSI / MACD / CCI שמחושבים בקוד, זיהוי תבניות לפי כללים וניתוח מחזורי מסחר." />
+      <PageHeader title="ניתוח טכני" subtitle="גרפים, מדדים טכניים, תבניות ונפח מסחר." />
       <Suspense fallback={<Skeleton className="h-[520px]" />}>
         <Content searchParams={props.searchParams} />
       </Suspense>

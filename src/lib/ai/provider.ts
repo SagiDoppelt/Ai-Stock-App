@@ -47,6 +47,7 @@ Rules:
 - If you are not confident, say so plainly.
 - If the facts are marked as demo/sample data, say that the analysis is of fictional sample data.
 - Write the entire answer in Hebrew. Keep tickers, company names and standard indicator names (RSI, MACD, P/E, EPS) as they are.
+- Never explain how a score, signal strength or ranking is calculated (no formulas, weights or thresholds). Say in plain words what the result means.
 - Be concise. Use short markdown sections with these headings: "עובדות", "פרשנות", "אי-ודאות וסיכונים".`;
 
 export function buildUserMessage(req: AIRequest): string {

@@ -127,10 +127,10 @@ export function interpretRsi(value: number | null): IndicatorReading {
   if (value == null)
     return { name: "RSI (14)", value, interpretation: "אין מספיק היסטוריית מחירים.", signal: "unavailable" };
   if (value >= 70)
-    return { name: "RSI (14)", value, interpretation: "מעל 70: אזור קניית יתר. המומנטום חזק אבל מתוח.", signal: "bearish" };
+    return { name: "RSI (14)", value, interpretation: "אזור קניית יתר. המומנטום חזק אבל מתוח.", signal: "bearish" };
   if (value <= 30)
-    return { name: "RSI (14)", value, interpretation: "מתחת ל-30: אזור מכירת יתר. ייתכן שלחץ המכירות מתמצה.", signal: "bullish" };
-  return { name: "RSI (14)", value, interpretation: "בין 30 ל-70: אין קריאה קיצונית.", signal: "neutral" };
+    return { name: "RSI (14)", value, interpretation: "אזור מכירת יתר. ייתכן שלחץ המכירות מתמצה.", signal: "bullish" };
+  return { name: "RSI (14)", value, interpretation: "אין קריאה קיצונית.", signal: "neutral" };
 }
 
 export function interpretMacd(m: MacdResult): IndicatorReading {
@@ -162,8 +162,8 @@ export function interpretCci(value: number | null): IndicatorReading {
   if (value == null)
     return { name: "CCI (20)", value, interpretation: "אין מספיק היסטוריית מחירים.", signal: "unavailable" };
   if (value > 100)
-    return { name: "CCI (20)", value, interpretation: "מעל 100+: המחיר גבוה משמעותית מהממוצע האחרון (מגמה חזקה או מתיחת יתר).", signal: "bullish" };
+    return { name: "CCI (20)", value, interpretation: "המחיר גבוה משמעותית מהממוצע האחרון (מגמה חזקה או מתיחת יתר).", signal: "bullish" };
   if (value < -100)
-    return { name: "CCI (20)", value, interpretation: "מתחת ל-100-: המחיר נמוך משמעותית מהממוצע האחרון (מגמה חלשה או מכירת יתר).", signal: "bearish" };
-  return { name: "CCI (20)", value, interpretation: "בין 100- ל-100+: המחיר קרוב לממוצע האחרון.", signal: "neutral" };
+    return { name: "CCI (20)", value, interpretation: "המחיר נמוך משמעותית מהממוצע האחרון (מגמה חלשה או מכירת יתר).", signal: "bearish" };
+  return { name: "CCI (20)", value, interpretation: "המחיר קרוב לממוצע האחרון.", signal: "neutral" };
 }

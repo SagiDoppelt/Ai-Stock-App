@@ -4,7 +4,7 @@
  * are not met. Nothing here predicts the future; it only describes what the
  * price series currently shows.
  */
-import { ltr } from "@/lib/format";
+
 import type { Candle } from "@/lib/types/market";
 import { sma } from "./indicators";
 
@@ -78,7 +78,7 @@ export function detectTrend(candles: Candle[]): PatternResult[] {
   const reg = linearRegression(closes.slice(-60));
   const up = close > s50 && s50 > s200 && reg.slope > 0 && reg.r2 >= 0.5;
   const down = close < s50 && s50 < s200 && reg.slope < 0 && reg.r2 >= 0.5;
-  const facts = `סגירה ${close.toFixed(2)}, SMA50 ${s50.toFixed(2)}, SMA200 ${s200.toFixed(2)}, שיפוע 60 יום ${ltr(reg.slope.toFixed(3))} ליום, R² ${reg.r2.toFixed(2)}.`;
+  const facts = `סגירה ${close.toFixed(2)}, SMA50 ${s50.toFixed(2)}, SMA200 ${s200.toFixed(2)}.`;
   return [
     { id: "uptrend", name: "מגמה עולה", detected: up, details: facts, criteria: TREND_CRITERIA },
     { id: "downtrend", name: "מגמה יורדת", detected: down, details: facts, criteria: TREND_CRITERIA },
@@ -123,7 +123,7 @@ export function detectChannelUp(candles: Candle[]): PatternResult {
   return {
     ...base,
     detected,
-    details: `שיפוע הקו העליון ${ltr(top.slope.toFixed(3))}, שיפוע הקו התחתון ${ltr(bottom.slope.toFixed(3))}. הערוץ כרגע ${lower.toFixed(2)}–${upper.toFixed(2)}, סגירה ${close.toFixed(2)}.`,
+    details: `הערוץ כרגע ${lower.toFixed(2)}–${upper.toFixed(2)}, סגירה ${close.toFixed(2)}.`,
     levels: { support: [round2(lower)], resistance: [round2(upper)] },
   };
 }

@@ -130,7 +130,7 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
           <Stat label="רווח/הפסד לא ממומש" value={<span className={(s.unrealizedPnl ?? 0) >= 0 ? "text-up" : "text-down"}>{fmtMoney(s.unrealizedPnl)}</span>} />
           <Stat label="רווח/הפסד ממומש" value={<span className={s.realizedPnl >= 0 ? "text-up" : "text-down"}>{fmtMoney(s.realizedPnl)}</span>} />
           <Stat label="תשואה כוללת" value={fmtPct(s.totalReturnPct, 2, true)} />
-          <Stat label="ריכוזיות (HHI)" value={fmtNumber(s.concentrationHHI)} hint={s.largestWeight != null ? `הפוזיציה הגדולה ${fmtPct(s.largestWeight)}` : undefined} />
+          <Stat label="המניה הגדולה בתיק" value={fmtPct(s.largestWeight)} />
         </div>
       ) : null}
       {s?.warnings.length ? (
@@ -143,7 +143,7 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
 
       {sized.length || !s?.priceOnly.length ? <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="אחזקות" subtitle="פוזיציות פתוחות (לפי FIFO)." />
+          <CardHeader title="אחזקות" />
           {!s || !s.positions.length ? (
             <EmptyState title="עוד אין מניות בתיק" description="הוסיפו מניה בטופס שלמעלה." />
           ) : (
@@ -157,7 +157,7 @@ export function PortfolioManager({ view, demoMode }: { view: PortfolioView; demo
                     <th className="py-1.5 text-end">מחיר</th>
                     <th className="py-1.5 text-end">שווי</th>
                     <th className="py-1.5 text-end">לא ממומש</th>
-                    <th className="py-1.5 text-end">משקל</th>
+                    <th className="py-1.5 text-end">חלק מהתיק</th>
                   </tr>
                 </thead>
                 <tbody>

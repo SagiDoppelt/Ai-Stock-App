@@ -159,11 +159,11 @@ async function StocksToResearch() {
     <Card>
       <CardHeader
         title="מניות למחקר"
-        subtitle="מדורגות לפי ציון המחקר השקוף והאותות הפעילים. אלה לא המלצות קנייה."
+        subtitle="מניות שכדאי לבדוק. אלה לא המלצות קנייה."
         action={<ButtonLink href="/discover" variant="ghost">לסינון מניות</ButtonLink>}
       />
       {ranked.length === 0 ? (
-        <EmptyState title="לא ניתן היה לדרג אף מניה" description="ספקי הנתונים החזירו מעט מדי נתונים לחישוב ציונים." />
+        <EmptyState title="לא ניתן היה לדרג אף מניה" description="אין כרגע מספיק נתונים." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

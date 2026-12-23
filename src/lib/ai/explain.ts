@@ -27,7 +27,7 @@ export async function explain(input: z.infer<typeof aiExplainSchema>): Promise<A
       const r = await getStockReport(input.symbol);
       if (r.notFound) throw new Error(`אין נתונים עבור ${input.symbol}.`);
       return ai.generate({
-        task: `Explain the fundamental and technical picture of ${input.symbol} for a private investor: business and segments, growth drivers, valuation, balance sheet, chart/indicator readings, active signals, what analysts (attributed) think, and the main risks. Explain what the research score means and which data is missing.`,
+        task: `Explain the fundamental and technical picture of ${input.symbol} for a private investor: business and segments, growth drivers, valuation, balance sheet, chart/indicator readings, active signals, what analysts (attributed) think, and the main risks. Mention which data is missing.`,
         facts: {
           isDemoData: r.mode === "demo",
           profile: r.profile.data,
@@ -41,8 +41,8 @@ export async function explain(input: z.infer<typeof aiExplainSchema>): Promise<A
           indicators: r.indicators,
           patternsDetected: r.patterns.filter((p) => p.detected).map((p) => ({ name: p.name, details: p.details })),
           volume: r.volume,
-          researchScore: r.score,
-          signals: r.opportunities.map((o) => ({ title: o.title, rule: o.rule, evidence: o.evidence })),
+          researchScore: { overall: r.score.overall, status: r.score.status, reasons: r.score.reasons },
+          signals: r.opportunities.map((o) => ({ title: o.title, evidence: o.evidence })),
           unavailable: Object.fromEntries(
             (["candles", "annual", "estimates", "consensus", "segments", "earnings", "filings"] as const)
               .filter((k) => r[k].error)
@@ -75,7 +75,7 @@ export async function explain(input: z.infer<typeof aiExplainSchema>): Promise<A
       if (!o) throw new Error("ההזדמנות לא נמצאה (האותות מחושבים מחדש כשהנתונים משתנים).");
       return ai.generate({
         task: "Explain this research idea to a private investor: what triggered it, how strong the evidence is, what would confirm or invalidate it, and the key risks. Do not recommend buying or selling.",
-        facts: { isDemoData: o.isDemo, opportunity: o },
+        facts: { isDemoData: o.isDemo, opportunity: { ...o, rule: undefined } },
         maxTokens: 1500,
       });
     }

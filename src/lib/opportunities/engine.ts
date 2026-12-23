@@ -51,6 +51,7 @@ export interface Opportunity {
   sector: string | null;
   /** Rules-based trigger strength, 0–100 (not a probability). */
   strength: number;
+  /** How the signal was triggered and scored. Internal: not shown in the UI or sent to the AI. */
   rule: string;
   evidence: Evidence[];
   risks: string[];
