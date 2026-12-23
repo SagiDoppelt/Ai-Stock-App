@@ -2,7 +2,7 @@ import "server-only";
 /**
  * Database client.
  *  - DATABASE_URL set  -> PostgreSQL via postgres.js (Neon, Supabase, Cloud SQL, ...)
- *  - not set (dev only) -> embedded PGlite stored in ./.data/pglite (git-ignored)
+ *  - not set (dev only) -> embedded PGlite stored in ~/.stockscope/pglite (see local-dir.ts)
  * Production refuses to start without DATABASE_URL so personal data is never
  * written to an ephemeral local file on a serverless host.
  */
@@ -30,8 +30,9 @@ async function create(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), ".data", "pglite");
+  const { prepareLocalDbDir } = await import("./local-dir");
   const { mkdirSync } = await import("node:fs");
+  const dir = process.env.PGLITE_DIR || prepareLocalDbDir();
   mkdirSync(dir, { recursive: true });
   const client = new PGlite(dir);
   const db = drizzle(client, { schema });

@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -30,7 +32,7 @@ export default defineConfig({
       // Test-only: production build with an embedded throwaway database and a fixed secret.
       ALLOW_EMBEDDED_DB: "true",
       BETTER_AUTH_SECRET: "e2e-only-secret-not-for-production-0123456789",
-      PGLITE_DIR: ".data/pglite-e2e",
+      PGLITE_DIR: path.join(os.tmpdir(), "stockscope-pglite-e2e"),
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
     },
   },
