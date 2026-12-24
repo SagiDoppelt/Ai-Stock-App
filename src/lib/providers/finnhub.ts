@@ -222,6 +222,6 @@ export class FinnhubClient implements FilingsProvider {
 }
 
 export function requireKey(key: string | undefined, provider: string): string {
-  if (!key) throw new ProviderError(`הנתון הזה דורש מפתח ${provider}, והוא עדיין לא הוגדר.`, "not_configured", provider);
+  if (!key) throw new ProviderError("הנתון הזה עדיין לא זמין באתר.", "not_configured", provider);
   return key;
 }

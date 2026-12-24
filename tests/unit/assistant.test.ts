@@ -235,11 +235,12 @@ describe("limits", () => {
     expect((await getAssistantState(db, bob)).remaining).toBe(30);
   });
 
-  it("gives the message back when the key is rejected, with a clear reason", async () => {
+  it("gives the message back when the key is rejected, without naming the key", async () => {
     const bad = Anthropic.APIError.generate(401, { type: "error", error: { type: "authentication_error", message: "secret detail" } }, undefined, new Headers());
     const t = await turn(alice, "1", [bad]);
     expect(t.last).toMatchObject({ type: "error", remaining: 30 });
-    expect(JSON.stringify(t.last)).toContain("ANTHROPIC_API_KEY");
+    expect(JSON.stringify(t.last)).toContain("בעל האתר צריך לטפל");
+    expect(JSON.stringify(t.last)).not.toContain("ANTHROPIC_API_KEY");
     expect(JSON.stringify(t.last)).not.toContain("secret detail");
   });
 

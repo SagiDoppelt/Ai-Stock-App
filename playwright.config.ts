@@ -67,7 +67,8 @@ export default defineConfig({
       url: `http://localhost:${ACCESS_PORT}/api/health`,
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,
-      env: { ...appEnv(ACCESS_PORT, "stockscope-pglite-e2e-access"), REQUIRE_APPROVAL: "", OWNER_EMAILS: "owner@example.test", CRON_SECRET: "e2e-cron-secret" },
+      env: { ...appEnv(ACCESS_PORT, "stockscope-pglite-e2e-access"), REQUIRE_APPROVAL: "", // Pasted the way a person might: quotes, capitals and an invisible direction mark.
+        OWNER_EMAILS: '"\u200eOwner@Example.test"', CRON_SECRET: "e2e-cron-secret" },
     },
   ],
 });

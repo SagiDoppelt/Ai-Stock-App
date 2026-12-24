@@ -84,6 +84,31 @@ describe("account approval", () => {
     expect(isAdmin({ ...u, id: "u2" }, "approved")).toBe(false);
   });
 
+  it("recognises the owner however the address was pasted into the settings", () => {
+    const u = { id: "u1", email: "owner@example.test" };
+    const pasted = [
+      " Owner@Example.test ",
+      '"owner@example.test"',
+      "\u201cowner@example.test\u201d",
+      "first@example.test;owner@example.test",
+      "first@example.test owner@example.test",
+      "first@example.test\nowner@example.test",
+      // Invisible direction marks come along when copying from Hebrew text.
+      "\u200eowner@example.test\u200f",
+      "\u2068owner@example.test\u2069",
+      "OWNER_EMAILS=owner@example.test",
+      "Owner <owner@example.test>",
+      "owner@example.test.",
+    ];
+    const missed = pasted.filter((v) => {
+      vi.stubEnv("OWNER_EMAILS", v);
+      return !isAdmin(u, "approved") || isAdmin(u, "pending");
+    });
+    expect(missed).toEqual([]);
+    vi.stubEnv("OWNER_EMAILS", "xowner@example.test, owner@example.test.evil.test");
+    expect(isAdmin(u, "approved")).toBe(false);
+  });
+
   it("ALLOW_SIGNUP=false stops new accounts but not existing ones", async () => {
     vi.stubEnv("ALLOW_SIGNUP", "false");
     expect(await call("sign-up", "second@example.test")).toMatchObject({ status: 403, code: "SIGNUP_CLOSED" });
@@ -153,7 +178,21 @@ describe("server-side guards behind the central check", () => {
   it("every page that loads data checks access itself", () => {
     // Welcome, sign-in and the waiting page are open; the assistant page has no data of its own.
     const exempt = ["page.tsx", "sign-in/page.tsx", "access/page.tsx", "assistant/page.tsx"];
-    const open = files("page.tsx").filter((f) => !exempt.includes(f) && !/await requirePageAccess\(\)|\(await getAccess\(\)\)\?\.admin/.test(readFileSync(path.join(root, f), "utf8")));
+    const open = files("page.tsx").filter((f) => !exempt.includes(f) && !/await requirePageAccess\(\)/.test(readFileSync(path.join(root, f), "utf8")));
     expect(open).toEqual([]);
+  });
+});
+
+describe("texts users see", () => {
+  it("do not name keys, plans or setup files", () => {
+    const src = path.resolve(import.meta.dirname, "../../src");
+    const hits: string[] = [];
+    for (const f of readdirSync(src, { recursive: true, encoding: "utf8" }).filter((x) => /\.tsx?$/.test(x))) {
+      // Owner-only section, checked in access.spec.ts.
+      if (path.basename(f) === "connections.tsx") continue;
+      const code = readFileSync(path.join(src, f), "utf8").replace(/\/\*[\s\S]*?\*\/|(?<=\s)\/\/.*$/gm, "");
+      for (const line of code.split("\n")) if (/[א-ת]/.test(line) && /_API_KEY|CRON_SECRET|\.env|מפתח (API|AI|Finnhub|FMP)|מפתח ה-API|לספק AI|המכסה היומית של FMP|התוכנית (הנוכחית|שלך)/.test(line)) hits.push(`${f}: ${line.trim().slice(0, 100)}`);
+    }
+    expect(hits).toEqual([]);
   });
 });

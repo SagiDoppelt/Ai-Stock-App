@@ -70,8 +70,7 @@ All are optional for local use. Each one is explained in `.env.example`. Keep va
 | `/reports` | Pre-market and post-market reports |
 | `/watchlist` | Watchlists, sign-in required |
 | `/assistant` | The assistant: questions and simple actions in a chat, sign-in required. Also available from the button on every screen |
-| `/settings` | User preferences and data provider status |
-| `/admin/users` | Approve, reject and revoke accounts, admins only |
+| `/settings` | User preferences. Admins also manage accounts and see data connections and quotas here |
 | `/access` | Waiting page for accounts that are not approved |
 
 ## Personalization
@@ -155,18 +154,19 @@ Cost is calculated by FIFO, fees are included in cost and proceeds, and every ch
 - **Finnhub:** up to 55 calls per minute per server process (`FINNHUB_PER_MINUTE`).
 - Data your plan does not include is hidden from the tools (`src/lib/services/coverage.ts`). A temporary failure or a used-up quota is shown as a short message.
 - A "not included in your plan" response is stored for a week, so it does not waste quota. After upgrading a plan, raise `FMP_DAILY_LIMIT`; this also clears the stored responses.
-- When the quota runs out, a message shows the reset time instead of invented data. The remaining quota is shown in settings.
+- When the quota runs out, a message shows the reset time instead of invented data. The remaining quota is shown in Settings, to admins only.
 - Two installations that share one FMP key (for example local and production) count separately, so split `FMP_DAILY_LIMIT` between them.
 
 ### Account approval
 
-In production anyone can register, but a new account is `pending` until an admin approves it at `/admin/users`. Until then, signed-out visitors and pending or rejected accounts reach only the welcome page, sign-in and the waiting page. They cannot use any data page, API or AI feature.
+In production anyone can register, but a new account is `pending` until an admin approves it in Settings. Until then, signed-out visitors and pending or rejected accounts reach only the welcome page, sign-in and the waiting page. They cannot use any data page, API or AI feature.
 
 - **Enforcement:** `src/proxy.ts` checks every request, and API routes and page components check again (`src/lib/auth.ts`). The status is read on every request, so revoking access takes effect at once.
 - **Admins:** `OWNER_EMAILS` makes an account an admin only if it already exists and is approved. Email addresses are not verified, so a new account with an owner's address stays pending, and an address that already has an account cannot be registered again. Set `OWNER_EMAILS` after you have registered.
-- **New, empty database:** nobody can approve the first account. Register, copy the account ID from the waiting page into `ADMIN_USER_IDS`, and redeploy.
+- **New, empty database:** nobody can approve the first account. Register, copy the account ID from the waiting page (approved users find theirs in Settings) into `ADMIN_USER_IDS`, and redeploy.
 - **`ALLOWED_EMAILS` (optional):** these addresses are approved automatically at sign-up. Anyone who registers first with a listed address gets in, so approving by hand is safer. Removing an address does not revoke an existing account.
 - **`ALLOW_SIGNUP=false`:** no new accounts at all.
+- **Owner-only details:** data connections, configured services and remaining quotas appear only to admins. The public `/api/health` returns just `{"status":"ok"}`. Causes such as a rejected key are written to the server log, not shown to users.
 - **Development:** approval is off, so the demo works without an account. `REQUIRE_APPROVAL=true` turns it on.
 - Accounts that existed before this feature stay approved.
 

@@ -92,7 +92,7 @@ function ReportView({ report }: { report: Awaited<ReturnType<typeof repo.listRep
       </Card>
       <Card>
         <CardHeader title="סיכום AI" subtitle={report.aiModel ? `נכתב על ידי ${report.aiModel} על סמך החלקים שלמטה` : undefined} />
-        {insight ? <AiInsight insight={insight} /> : report.aiNarrative ? <SafeMarkdown text={report.aiNarrative} /> : <p className="text-xs text-muted">אין סיכום AI: לא הוגדר מפתח לספק AI כשהדוח נוצר. כל החלקים שלמטה עדיין מלאים.</p>}
+        {insight ? <AiInsight insight={insight} /> : report.aiNarrative ? <SafeMarkdown text={report.aiNarrative} /> : <p className="text-xs text-muted">אין סיכום AI לדוח הזה. כל החלקים שלמטה עדיין מלאים.</p>}
       </Card>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {c.indices.length ? <Card>

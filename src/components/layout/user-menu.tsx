@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { getAccess } from "@/lib/auth";
+import { getAccess, seesSystemStatus } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { countPending } from "@/lib/db/access-repo";
 import { env } from "@/lib/config/env";
@@ -32,8 +32,8 @@ export async function UserMenu() {
   );
 }
 
-/** Link to the approvals page with the number of people waiting. Only admins get it. */
-export async function AdminLink() {
+/** Number of people waiting for approval, next to "settings" in the menu. Only admins get it. */
+export async function PendingBadge() {
   await connection();
   let pending: number;
   try {
@@ -43,22 +43,19 @@ export async function AdminLink() {
     // The user menu already reports an unavailable database.
     return null;
   }
-  return (
-    <Link href="/admin/users" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-text">
-      ניהול משתמשים
-      {pending ? (
-        <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white" aria-label={`${pending} ממתינים לאישור`}>
-          {pending}
-        </span>
-      ) : null}
-    </Link>
-  );
+  return pending ? (
+    <span className="rounded-full bg-accent/20 px-1.5 text-[10px] font-semibold text-accent" aria-label={`${pending} ממתינים לאישור`}>
+      {pending}
+    </span>
+  ) : null;
 }
 
+/** Everyone is told when data is fictional. The "live data" status is for admins only. */
 export async function DataModeBadge() {
   await connection();
+  if (env.dataMode !== "demo" && !(await seesSystemStatus())) return null;
   return env.dataMode === "demo" ? (
-    <Badge tone="warn" title="מוצגים נתונים בדיוניים לדוגמה. הגדר מפתחות API לנתונים אמיתיים.">
+    <Badge tone="warn" title="מוצגים נתונים בדיוניים לדוגמה.">
       מצב דמו
     </Badge>
   ) : (

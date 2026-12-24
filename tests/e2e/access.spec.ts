@@ -30,11 +30,11 @@ async function signUp(page: Page, email: string) {
 
 async function ownerPage(browser: Browser) {
   const page = await (await browser.newContext({ baseURL: BASE })).newPage();
-  await page.goto("/sign-in?next=/admin/users");
+  await page.goto("/sign-in?next=/settings");
   await page.locator('input[name="email"]').fill("owner@example.test");
   await page.locator('input[name="password"]').fill("e2e-password-123");
   await page.getByRole("button", { name: "התחברות", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "ניהול משתמשים" })).toBeVisible();
+  await expect(page.getByText("ניהול משתמשים")).toBeVisible();
   return page;
 }
 
@@ -65,6 +65,10 @@ test("signed-out visitors get only the welcome page and sign-in", async ({ page,
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fmarket$/);
 });
 
+test("the health check says nothing about the setup", async ({ request }) => {
+  expect(await (await request.get("/api/health")).json()).toEqual({ status: "ok" });
+});
+
 test("health, scheduled jobs and phone installation files stay reachable", async ({ request }) => {
   for (const url of ["/api/health", "/manifest.webmanifest", "/icons/icon-192.png", "/icon.png", "/apple-icon.png", "/api/auth/get-session"]) expect((await request.get(url, { maxRedirects: 0 })).status(), url).toBe(200);
   expect((await request.get("/api/cron/reports?kind=pre_market")).status()).toBe(401);
@@ -82,7 +86,13 @@ test("an account waits, is approved, and loses access when revoked", async ({ pa
   expect((await page.request.get("/", { maxRedirects: 0 })).headers()["location"]).toContain("/access");
 
   const owner = await ownerPage(browser);
-  await expect(owner.getByRole("link", { name: /ניהול משתמשים/ })).toContainText("1");
+  await expect(owner.getByRole("link", { name: /הגדרות/ })).toContainText("1");
+  // Also after opening the site directly, with the menu group closed.
+  await owner.goto("/");
+  await expect(owner.locator("aside summary").getByLabel("1 ממתינים לאישור")).toBeVisible();
+  await owner.goto("/settings");
+  await expect(owner.getByText("חיבורי נתונים")).toBeVisible();
+  await expect(owner.getByTestId("accounts-pending")).toBeVisible();
   await owner.screenshot({ path: "test-results/access-admin.png" });
   await owner.getByTestId("accounts-pending").getByRole("button", { name: "אישור Tester" }).click();
   await expect(owner.getByTestId("accounts-approved")).toContainText("tester@example.test");
@@ -92,11 +102,16 @@ test("an account waits, is approved, and loses access when revoked", async ({ pa
   expect((await page.request.get("/api/quotes?symbols=X-CHIP")).status()).toBe(200);
 
   // Approved, but not an admin.
-  await expect(page.getByRole("link", { name: /ניהול משתמשים/ })).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "שמירת העדפות" })).toBeVisible();
+  await expect(page.locator("dd", { hasText: "tester@example.test" })).toBeVisible();
+  // Not in the page source either, which includes data sent for client components.
+  const source = await (await page.request.get("/settings")).text();
+  for (const secret of ["ניהול משתמשים", "חיבורי נתונים", "CRON_SECRET", "Financial Modeling Prep", "claude-"]) expect(source, secret).not.toContain(secret);
+  await expect(page.getByText(/ניהול משתמשים|חיבורי נתונים/)).toHaveCount(0);
+  await expect(page.getByText("owner@example.test")).toHaveCount(0);
   expect((await page.request.get("/api/admin/users")).status()).toBe(403);
   expect((await page.request.patch("/api/admin/users/e2e-owner", { data: { status: "rejected" } })).status()).toBe(403);
-  await page.goto("/admin/users");
-  await expect(page.getByText("owner@example.test")).toHaveCount(0);
 
   // An admin account cannot be locked out from the page.
   expect((await owner.request.patch("/api/admin/users/e2e-owner", { data: { status: "rejected" } })).status()).toBe(422);

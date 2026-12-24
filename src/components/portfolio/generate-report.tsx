@@ -14,7 +14,7 @@ export function GenerateReportButtons() {
     const json = await res.json().catch(() => ({}));
     setBusy(null);
     if (!res.ok) return setMsg(json.error ?? "יצירת הדוח נכשלה");
-    setMsg(json.aiIncluded ? "הדוח נוצר, כולל סיכום בעזרת AI." : `הדוח נוצר${json.aiError ? ` (הסיכום בעזרת AI נכשל: ${json.aiError})` : " (לא הוגדר מפתח AI)"}.`);
+    setMsg(json.aiIncluded ? "הדוח נוצר, כולל סיכום בעזרת AI." : `הדוח נוצר${json.aiError ? ` (הסיכום בעזרת AI נכשל: ${json.aiError})` : " (בלי סיכום AI)"}.`);
     router.refresh();
   }
   return (

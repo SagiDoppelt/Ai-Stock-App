@@ -49,7 +49,7 @@ export async function startTurn(
   input: { conversationId?: string | null; message: string },
   opts: { client?: Pick<Anthropic, "beta">; signal?: AbortSignal } = {},
 ): Promise<ReadableStream<Uint8Array>> {
-  if (!assistantEnabled()) throw new AssistantUnavailableError("העוזר לא פעיל: לא הוגדר מפתח API של Anthropic.");
+  if (!assistantEnabled()) throw new AssistantUnavailableError("העוזר לא זמין באתר כרגע.");
   if (busy.has(userId)) throw new AssistantLimitError("העוזר עדיין עונה על ההודעה הקודמת.");
   busy.add(userId);
   const day = assistantDay();

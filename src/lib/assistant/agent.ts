@@ -85,8 +85,11 @@ export const createClient = () => new Anthropic({ apiKey: env.anthropicKey, maxR
 /** Hebrew text for a failed model call. Never includes provider details or the key. */
 export function modelErrorMessage(e: unknown): string {
   if (e instanceof AssistantError) return e.message;
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "מפתח ה-API של Anthropic לא תקין. צריך לעדכן את ANTHROPIC_API_KEY בקובץ ‎.env.local ולהפעיל מחדש את השרת.";
-  if (e instanceof Anthropic.APIError && /credit balance/i.test(e.message)) return "נגמרה היתרה בחשבון Anthropic. אפשר לטעון אותה בעמוד החיוב של Anthropic.";
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || (e instanceof Anthropic.APIError && /credit balance/i.test(e.message))) {
+    // The site owner needs the cause; users get a general message.
+    console.error(`[ai] ${/credit balance/i.test(e.message) ? "the Anthropic account has no credit left" : "ANTHROPIC_API_KEY was rejected"} (HTTP ${e.status})`);
+    return "שירות ה-AI לא זמין כרגע. בעל האתר צריך לטפל בזה.";
+  }
   if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.InternalServerError) return "שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.";
   if (e instanceof Anthropic.APIConnectionError) return "לא הצלחתי להתחבר לשירות ה-AI. בדקו את החיבור לאינטרנט ונסו שוב.";
   return "משהו השתבש. נסו שוב.";

@@ -5,7 +5,7 @@ import "./globals.css";
 import { AppOnly, MobileNav, Sidebar } from "@/components/layout/sidebar";
 import { SearchBar } from "@/components/layout/search-bar";
 import { MarketStatusBadge, ThemeToggle } from "@/components/layout/header-widgets";
-import { AdminLink, DataModeBadge, UserMenu } from "@/components/layout/user-menu";
+import { DataModeBadge, PendingBadge, UserMenu } from "@/components/layout/user-menu";
 import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
@@ -25,9 +25,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 // Applies the saved theme before first paint to avoid a flash of the wrong theme.
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
 
-const adminLink = (
+const pendingBadge = (
   <Suspense fallback={null}>
-    <AdminLink />
+    <PendingBadge />
   </Suspense>
 );
 
@@ -43,12 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <div className="flex min-h-screen">
           <AppOnly>
-            <Sidebar admin={adminLink} />
+            <Sidebar badge={pendingBadge} />
           </AppOnly>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg/85 px-3 backdrop-blur sm:px-5">
               <AppOnly>
-                <MobileNav admin={adminLink} />
+                <MobileNav badge={pendingBadge} />
                 <SearchBar />
               </AppOnly>
               <div className="ms-auto flex items-center gap-2">

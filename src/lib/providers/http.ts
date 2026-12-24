@@ -37,10 +37,13 @@ async function request<T>(provider: string, url: string, opts: FetchOptions, bud
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 429) throw new ProviderError(`הגעת למגבלת הקריאות של ${provider}. נסה שוב בעוד כמה רגעים.`, "rate_limited", provider);
-  if (res.status === 402) throw new ProviderError(`התוכנית הנוכחית ב-${provider} לא כוללת את הנתונים האלה.`, "plan_limit", provider);
-  if (res.status === 401 || res.status === 403)
-    throw new ProviderError(`${provider} דחה את מפתח ה-API, או שהתוכנית שלך לא כוללת את הנתונים האלה.`, "unauthorized", provider);
+  if (res.status === 429) throw new ProviderError("יש עומס על נתוני השוק. נסו שוב בעוד כמה רגעים.", "rate_limited", provider);
+  if (res.status === 402) throw new ProviderError("הנתונים האלה לא זמינים באתר.", "plan_limit", provider);
+  if (res.status === 401 || res.status === 403) {
+    // The site owner needs the cause; users get a general message.
+    console.error(`[${provider}] HTTP ${res.status}: the API key was rejected, or the plan does not include this data.`);
+    throw new ProviderError("הנתונים האלה לא זמינים כרגע.", "unauthorized", provider);
+  }
   if (res.status === 404) throw new ProviderError(`${provider}: לא נמצא.`, "not_found", provider);
   if (!res.ok) throw new ProviderError(`${provider} החזיר שגיאת HTTP ${res.status}.`, "unavailable", provider);
   try {

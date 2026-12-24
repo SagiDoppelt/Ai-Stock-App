@@ -192,7 +192,7 @@ export function AssistantChat({ variant }: { variant: "panel" | "page" }) {
         {!state && !error ? <Skeleton className="h-24" /> : null}
         {state && !state.enabled ? (
           <p role="status" className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm">
-            העוזר עוד לא פעיל: חסר מפתח API של Anthropic. אחרי שמוסיפים אותו לקובץ ההגדרות ומפעילים מחדש את השרת, אפשר לשאול כאן שאלות.
+            העוזר לא זמין באתר כרגע.
           </p>
         ) : null}
         {state?.enabled && messages.length === 0 ? (

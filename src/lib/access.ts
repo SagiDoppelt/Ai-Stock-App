@@ -13,8 +13,10 @@ export type AccessStatus = "pending" | "approved" | "rejected";
 const normalize = (v: string) => v.trim().toLowerCase();
 const isOff = (v: string | undefined) => ["false", "0"].includes(normalize(v ?? ""));
 const isOn = (v: string | undefined) => ["true", "1"].includes(normalize(v ?? ""));
-const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-const emails = (v: string | undefined) => list(v).map(normalize);
+// These values are pasted by hand into a hosting dashboard, so quotes, other separators and invisible
+// direction marks (\p{Cf}, common when copying from Hebrew text) are ignored rather than breaking the match.
+const ids = (v: string | undefined) => (v ?? "").replace(/[\p{Cf}"']/gu, "").split(/[\s,;]+/).filter(Boolean);
+const emails = (v: string | undefined) => ((v ?? "").match(/[^\s,;:=<>()"'“”„״׳\p{Cf}]+@[^\s,;:=<>()"'“”„״׳\p{Cf}]+/gu) ?? []).map((e) => normalize(e).replace(/\.+$/, ""));
 
 export function approvalRequired(): boolean {
   const v = process.env.REQUIRE_APPROVAL;
@@ -35,7 +37,7 @@ export function approvedOnSignup(email: string): boolean {
 
 /** Admins: listed account ids, or an account that is already approved and has an owner's address. */
 export function isAdmin(user: { id: string; email: string }, status: AccessStatus): boolean {
-  if (list(process.env.ADMIN_USER_IDS).includes(user.id)) return true;
+  if (ids(process.env.ADMIN_USER_IDS).includes(user.id)) return true;
   return status === "approved" && isOwnerEmail(user.email);
 }
 

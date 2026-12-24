@@ -119,4 +119,4 @@ export function getAI(): AIProvider | null {
   }
 }
 
-export const AI_UNAVAILABLE_MESSAGE = "ניתוח AI לא זמין: לא הוגדר מפתח לספק AI (צריך להגדיר ANTHROPIC_API_KEY).";
+export const AI_UNAVAILABLE_MESSAGE = "ניתוח AI לא זמין באתר כרגע.";

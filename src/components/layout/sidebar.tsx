@@ -38,19 +38,20 @@ function isActive(pathname: string, href: string) {
 }
 
 /** usePathname() is request data; keep it inside Suspense with a static fallback (no active state). */
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ onNavigate, badge }: { onNavigate?: () => void; badge?: ReactNode }) {
   return (
-    <Suspense fallback={<NavLinks pathname={null} onNavigate={onNavigate} />}>
-      <ActiveNav onNavigate={onNavigate} />
+    <Suspense fallback={<NavLinks pathname={null} onNavigate={onNavigate} badge={badge} />}>
+      <ActiveNav onNavigate={onNavigate} badge={badge} />
     </Suspense>
   );
 }
 
-function ActiveNav({ onNavigate }: { onNavigate?: () => void }) {
-  return <NavLinks pathname={usePathname()} onNavigate={onNavigate} />;
+function ActiveNav({ onNavigate, badge }: { onNavigate?: () => void; badge?: ReactNode }) {
+  return <NavLinks pathname={usePathname()} onNavigate={onNavigate} badge={badge} />;
 }
 
-function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+/** `badge` is shown next to "settings", and next to the group title while the group is closed. */
+function NavLinks({ pathname, onNavigate, badge }: { pathname: string | null; onNavigate?: () => void; badge?: ReactNode }) {
   return (
     <nav aria-label="ניווט ראשי" className="flex flex-col gap-0.5">
       {NAV.map((item) => {
@@ -75,7 +76,7 @@ function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigat
       })}
       <details className="group mt-3" open={pathname != null && ADVANCED_NAV.some((i) => isActive(pathname, i.href))}>
         <summary className="cursor-pointer list-none rounded-lg px-3 py-2 text-xs text-muted hover:text-text">
-          <span className="inline-block transition-transform group-open:rotate-90">‹</span> כלים מתקדמים
+          <span className="inline-block transition-transform group-open:rotate-90">‹</span> כלים מתקדמים <span className="ms-1 group-open:hidden">{badge}</span>
         </summary>
         <div className="mt-0.5 flex flex-col gap-0.5 border-s border-border ms-4 ps-2">
           {ADVANCED_NAV.map((item) => {
@@ -88,7 +89,7 @@ function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigat
                 aria-current={active ? "page" : undefined}
                 className={cx("rounded-md px-2 py-1.5 text-xs transition-colors", active ? "bg-accent/15 text-text" : "text-muted hover:bg-surface-2 hover:text-text")}
               >
-                {item.label}
+                {item.label} {item.href === "/settings" ? badge : null}
               </Link>
             );
           })}
@@ -122,34 +123,31 @@ function AppOnlyInner({ children }: { children: ReactNode }) {
   return usePathname() === "/access" ? null : children;
 }
 
-export function Sidebar({ admin }: { admin?: ReactNode }) {
+export function Sidebar({ badge }: { badge?: ReactNode }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-4 border-e border-border bg-surface/60 p-3 lg:flex">
       <Brand />
-      <div>
-        <NavList />
-        {admin}
-      </div>
+      <NavList badge={badge} />
       <p className="mt-auto px-3 text-[10px] leading-snug text-muted">כלי מחקר בלבד. לא ייעוץ השקעות.</p>
     </aside>
   );
 }
 
-export function MobileNav({ admin }: { admin?: ReactNode }) {
+export function MobileNav({ badge }: { badge?: ReactNode }) {
   return (
-    <Suspense fallback={<MobileNavInner pathname={null} admin={admin} />}>
-      <MobileNavWithPath admin={admin} />
+    <Suspense fallback={<MobileNavInner pathname={null} badge={badge} />}>
+      <MobileNavWithPath badge={badge} />
     </Suspense>
   );
 }
 
-function MobileNavWithPath({ admin }: { admin?: ReactNode }) {
+function MobileNavWithPath({ badge }: { badge?: ReactNode }) {
   const pathname = usePathname();
   // Remount on navigation so the menu closes.
-  return <MobileNavInner key={pathname} pathname={pathname} admin={admin} />;
+  return <MobileNavInner key={pathname} pathname={pathname} badge={badge} />;
 }
 
-function MobileNavInner({ pathname, admin }: { pathname: string | null; admin?: ReactNode }) {
+function MobileNavInner({ pathname, badge }: { pathname: string | null; badge?: ReactNode }) {
   const [open, setOpen] = useState(false);
   void pathname;
   return (
@@ -168,8 +166,7 @@ function MobileNavInner({ pathname, admin }: { pathname: string | null; admin?: 
       </button>
       {open ? (
         <div id="mobile-nav" className="fixed inset-x-0 top-14 z-40 border-b border-border bg-surface p-3 shadow-xl">
-          <NavList onNavigate={() => setOpen(false)} />
-          {admin}
+          <NavList onNavigate={() => setOpen(false)} badge={badge} />
         </div>
       ) : null}
     </div>

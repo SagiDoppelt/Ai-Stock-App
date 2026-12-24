@@ -82,8 +82,8 @@ describe("Finnhub without an FMP key", () => {
     stub(429, {});
     await expect(new LiveProvider("k", undefined).getMetrics("AAPL")).rejects.toMatchObject({ kind: "rate_limited" });
   });
-  it("says which key price history needs", async () => {
-    await expect(new LiveProvider("k", undefined).getCandles("AAPL", 30)).rejects.toThrow(/FMP/);
+  it("reports price history as not configured", async () => {
+    await expect(new LiveProvider("k", undefined).getCandles("AAPL", 30)).rejects.toMatchObject({ kind: "not_configured" });
   });
   it("does not show a foreign-currency market cap as dollars", async () => {
     stub(200, { name: "TSMC", currency: "TWD", marketCapitalization: 56900000 });

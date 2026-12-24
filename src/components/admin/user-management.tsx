@@ -1,27 +1,11 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import "server-only";
 import { getAccess } from "@/lib/auth";
 import { isAdmin, type AccessStatus } from "@/lib/access";
 import { getDb } from "@/lib/db/client";
 import { listAccounts } from "@/lib/db/access-repo";
-import { Badge, Card, CardHeader, PageHeader, Skeleton } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader } from "@/components/ui/primitives";
 import { fmtDateTime } from "@/lib/format";
 import { AccessButtons } from "./access-buttons";
-
-export const metadata: Metadata = { title: "ניהול משתמשים" };
-
-export default function UsersPage() {
-  return (
-    <>
-      <PageHeader title="ניהול משתמשים" subtitle="מי יכול להיכנס לאתר. שינוי נכנס לתוקף מיד." />
-      <Suspense fallback={<Skeleton className="h-96" />}>
-        <Users />
-      </Suspense>
-    </>
-  );
-}
 
 const GROUPS: { status: AccessStatus; title: string; empty: string }[] = [
   { status: "pending", title: "ממתינים לאישור", empty: "אין בקשות שממתינות." },
@@ -29,18 +13,22 @@ const GROUPS: { status: AccessStatus; title: string; empty: string }[] = [
   { status: "rejected", title: "ללא גישה", empty: "לא נדחה אף חשבון." },
 ];
 
-async function Users() {
-  await connection();
-  // The same answer for everyone else, so the page does not reveal that it exists.
-  if (!(await getAccess())?.admin) notFound();
+/** Settings section for approving accounts. Renders nothing for anyone but an admin. */
+export async function UserManagement() {
+  if (!(await getAccess())?.admin) return null;
   const accounts = await listAccounts(await getDb());
   return (
-    <div className="space-y-4">
+    <Card id="users" className="mb-4">
+      <CardHeader title="ניהול משתמשים" subtitle="מי יכול להיכנס לאתר. שינוי נכנס לתוקף מיד. רק אתם רואים את החלק הזה." />
+      <div className="space-y-5">
       {GROUPS.map(({ status, title, empty }) => {
         const rows = accounts.filter((a) => a.status === status);
         return (
-          <Card key={status}>
-            <CardHeader title={`${title} (${rows.length})`} subtitle={status === "pending" ? "האתר לא מאמת כתובות אימייל. לפני אישור, ודאו עם האדם שהוא זה שנרשם." : undefined} />
+          <div key={status}>
+            <h3 className="text-sm font-semibold">
+              {title} ({rows.length})
+            </h3>
+            {status === "pending" && rows.length ? <p className="mt-1 text-xs text-muted">האתר לא מאמת כתובות אימייל. לפני אישור, ודאו עם האדם שהוא זה שנרשם.</p> : null}
             {rows.length ? (
               <ul className="divide-y divide-border" data-testid={`accounts-${status}`}>
                 {rows.map((a) => (
@@ -57,11 +45,12 @@ async function Users() {
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-muted">{empty}</p>
+              <p className="mt-1 text-xs text-muted">{empty}</p>
             )}
-          </Card>
+          </div>
         );
       })}
-    </div>
+      </div>
+    </Card>
   );
 }

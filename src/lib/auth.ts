@@ -149,6 +149,12 @@ export async function requireAdmin(): Promise<SessionUser> {
   return a.user;
 }
 
+/** Data connections and quotas: admins only, or anyone on a development machine. Hidden when unsure. */
+export async function seesSystemStatus(): Promise<boolean> {
+  if (!approvalRequired()) return true;
+  return (await getAccess().catch(() => null))?.admin ?? false;
+}
+
 /**
  * First line of every component that loads page data. src/proxy.ts already redirects visitors
  * without access; this keeps the data closed even if a request gets past it.

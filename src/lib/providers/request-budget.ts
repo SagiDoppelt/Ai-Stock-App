@@ -146,8 +146,8 @@ async function takeDaily(): Promise<void> {
   const { used } = await store.usage("fmp", utcDay());
   throw new ProviderError(
     used >= limit
-      ? `המכסה היומית של FMP נוצלה (${limit} קריאות). היא מתאפסת ב-${resetLabel()}.`
-      : `הסריקה האוטומטית ניצלה את חלקה במכסה היומית של FMP. שאר המכסה שמורה לעמודי המניות, והסריקה תתחדש ב-${resetLabel()}.`,
+      ? `נתוני השוק להיום נוצלו. הם יתחדשו ב-${resetLabel()}.`
+      : `הסריקה האוטומטית הגיעה לגבול היומי ותתחדש ב-${resetLabel()}. עמודי המניות עדיין מתעדכנים.`,
     "quota_exhausted",
     "fmp",
   );
@@ -165,7 +165,7 @@ async function takeMinute(): Promise<void> {
     }
     // Wait until enough earlier calls leave the one-minute window, unless that takes too long.
     const wait = minuteCalls[minuteCalls.length - limit] + MINUTE - now;
-    if (now + wait > deadline) throw new ProviderError("הגעת למגבלת הקריאות לדקה של Finnhub. רעננו את הדף בעוד דקה.", "rate_limited", "finnhub");
+    if (now + wait > deadline) throw new ProviderError("יש עומס על נתוני השוק. רעננו את הדף בעוד דקה.", "rate_limited", "finnhub");
     await new Promise((r) => setTimeout(r, wait + 5));
   }
 }
@@ -195,7 +195,7 @@ export async function withBudget<T>(provider: string, url: string, ttlSeconds: n
   const running = inFlight.get(key);
   if (running) return running as Promise<T>;
   const task = (async () => {
-    const refused = () => new ProviderError(`התוכנית הנוכחית ב-${provider === "fmp" ? "FMP" : "Finnhub"} לא כוללת את הנתונים האלה.`, "plan_limit", provider);
+    const refused = () => new ProviderError("הנתונים האלה לא זמינים באתר.", "plan_limit", provider);
     const hit = await store.read(key);
     if (hit && "value" in hit) return hit.value as T;
     const remember = () => store.write(refusalKey(provider, url), provider, { refused: true }, new Date(Date.now() + REFUSED_MS));

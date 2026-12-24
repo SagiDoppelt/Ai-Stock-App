@@ -128,7 +128,7 @@ async function buildReport(symbol: string, opts: { withNews?: boolean }): Promis
       ? safe(() => p.filings!.getFilings(symbol, profile.data?.cik ?? null), [])
       : Promise.resolve({
           data: [] as Filing[],
-          error: p.mode === "demo" ? "אין דיווחים רשמיים לחברות דמו." : "קישורים לדיווחים דורשים מפתח Finnhub או הגדרת SEC_USER_AGENT.",
+          error: p.mode === "demo" ? "אין דיווחים רשמיים לחברות דמו." : "קישורים לדיווחים לא זמינים באתר כרגע.",
           errorKind: "not_configured" as const,
         }),
   ]);
