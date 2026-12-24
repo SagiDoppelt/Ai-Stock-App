@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
+import { requirePageAccess } from "@/lib/auth";
 import { getOpportunities } from "@/lib/services/market-service";
 import { OpportunityCard } from "@/components/stock/cards";
 import { AiExplainButton } from "@/components/stock/actions";
@@ -35,7 +35,7 @@ export default function OpportunitiesPage(props: PageProps<"/opportunities">) {
 }
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = await searchParams;
   const tab = (TABS.find((t) => t.id === sp.kind)?.id ?? "all") as (typeof TABS)[number]["id"];
   const direction = sp.direction === "potential_tailwind" || sp.direction === "potential_headwind" ? sp.direction : null;

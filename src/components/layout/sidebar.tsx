@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 
 const ICONS = {
@@ -109,31 +109,47 @@ function Brand() {
   );
 }
 
-export function Sidebar() {
+/** Hides navigation and tools on the waiting page, where none of them can be used. */
+export function AppOnly({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={children}>
+      <AppOnlyInner>{children}</AppOnlyInner>
+    </Suspense>
+  );
+}
+
+function AppOnlyInner({ children }: { children: ReactNode }) {
+  return usePathname() === "/access" ? null : children;
+}
+
+export function Sidebar({ admin }: { admin?: ReactNode }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-4 border-e border-border bg-surface/60 p-3 lg:flex">
       <Brand />
-      <NavList />
+      <div>
+        <NavList />
+        {admin}
+      </div>
       <p className="mt-auto px-3 text-[10px] leading-snug text-muted">כלי מחקר בלבד. לא ייעוץ השקעות.</p>
     </aside>
   );
 }
 
-export function MobileNav() {
+export function MobileNav({ admin }: { admin?: ReactNode }) {
   return (
-    <Suspense fallback={<MobileNavInner pathname={null} />}>
-      <MobileNavWithPath />
+    <Suspense fallback={<MobileNavInner pathname={null} admin={admin} />}>
+      <MobileNavWithPath admin={admin} />
     </Suspense>
   );
 }
 
-function MobileNavWithPath() {
+function MobileNavWithPath({ admin }: { admin?: ReactNode }) {
   const pathname = usePathname();
   // Remount on navigation so the menu closes.
-  return <MobileNavInner key={pathname} pathname={pathname} />;
+  return <MobileNavInner key={pathname} pathname={pathname} admin={admin} />;
 }
 
-function MobileNavInner({ pathname }: { pathname: string | null }) {
+function MobileNavInner({ pathname, admin }: { pathname: string | null; admin?: ReactNode }) {
   const [open, setOpen] = useState(false);
   void pathname;
   return (
@@ -153,6 +169,7 @@ function MobileNavInner({ pathname }: { pathname: string | null }) {
       {open ? (
         <div id="mobile-nav" className="fixed inset-x-0 top-14 z-40 border-b border-border bg-surface p-3 shadow-xl">
           <NavList onNavigate={() => setOpen(false)} />
+          {admin}
         </div>
       ) : null}
     </div>

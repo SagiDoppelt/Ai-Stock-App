@@ -1,31 +1,44 @@
 /**
- * Who may use the app. Checked on the server for sign-up, sign-in and every session.
- *  - ALLOWED_EMAILS (comma-separated): only these addresses can sign up or stay signed in.
- *  - ALLOW_SIGNUP=false: no new accounts; existing ones keep working.
- * In production, sign-up is closed unless ALLOWED_EMAILS is set or ALLOW_SIGNUP=true,
- * because every user can spend the owner's AI and market data quota.
+ * Who may use the app (environment settings only; the per-user status is in the database).
+ *
+ * A new account is "pending" until an admin approves it. In production, visitors who are not
+ * approved reach only the welcome page, sign-in and the waiting page.
+ *  - REQUIRE_APPROVAL: on in production, off in development. "false" / "true" override that.
+ *  - ALLOWED_EMAILS: these addresses are approved automatically when they sign up.
+ *  - OWNER_EMAILS / ADMIN_USER_IDS: who the admins are, see isAdmin().
+ *  - ALLOW_SIGNUP=false: no new accounts at all.
  */
-const flag = (v: string | undefined) => v?.trim().toLowerCase();
-const normalize = (email: string) => email.trim().toLowerCase();
+export type AccessStatus = "pending" | "approved" | "rejected";
 
-function allowedEmails(): Set<string> | null {
-  const list = (process.env.ALLOWED_EMAILS ?? "").split(",").map(normalize).filter(Boolean);
-  return list.length ? new Set(list) : null;
+const normalize = (v: string) => v.trim().toLowerCase();
+const isOff = (v: string | undefined) => ["false", "0"].includes(normalize(v ?? ""));
+const isOn = (v: string | undefined) => ["true", "1"].includes(normalize(v ?? ""));
+const list = (v: string | undefined) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const emails = (v: string | undefined) => list(v).map(normalize);
+
+export function approvalRequired(): boolean {
+  const v = process.env.REQUIRE_APPROVAL;
+  return process.env.NODE_ENV === "production" ? !isOff(v) : isOn(v);
 }
 
-export function mayUseApp(email: string): boolean {
-  return allowedEmails()?.has(normalize(email)) ?? true;
+export const signupOpen = () => !isOff(process.env.ALLOW_SIGNUP);
+
+const isOwnerEmail = (email: string) => emails(process.env.OWNER_EMAILS).includes(normalize(email));
+
+/**
+ * Email addresses are not verified, so an owner's address is never approved automatically:
+ * otherwise a stranger could register with it first and become an admin.
+ */
+export function approvedOnSignup(email: string): boolean {
+  return emails(process.env.ALLOWED_EMAILS).includes(normalize(email)) && !isOwnerEmail(email);
 }
 
-export function maySignUp(email: string): boolean {
-  const setting = flag(process.env.ALLOW_SIGNUP);
-  if (setting === "false" || setting === "0") return false;
-  const list = allowedEmails();
-  if (list) return list.has(normalize(email));
-  return process.env.NODE_ENV !== "production" || setting === "true" || setting === "1";
+/** Admins: listed account ids, or an account that is already approved and has an owner's address. */
+export function isAdmin(user: { id: string; email: string }, status: AccessStatus): boolean {
+  if (list(process.env.ADMIN_USER_IDS).includes(user.id)) return true;
+  return status === "approved" && isOwnerEmail(user.email);
 }
 
 export const ACCESS_ERRORS = {
   SIGNUP_CLOSED: "ההרשמה לאתר סגורה. אם אתם צריכים גישה, פנו לבעל האתר.",
-  EMAIL_NOT_ALLOWED: "האתר פרטי, וכתובת האימייל הזו לא מורשית להתחבר.",
 } as const;

@@ -2,10 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Heebo, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
-import { MobileNav, Sidebar } from "@/components/layout/sidebar";
+import { AppOnly, MobileNav, Sidebar } from "@/components/layout/sidebar";
 import { SearchBar } from "@/components/layout/search-bar";
 import { MarketStatusBadge, ThemeToggle } from "@/components/layout/header-widgets";
-import { DataModeBadge, UserMenu } from "@/components/layout/user-menu";
+import { AdminLink, DataModeBadge, UserMenu } from "@/components/layout/user-menu";
 import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 
 const heebo = Heebo({ variable: "--font-heebo", subsets: ["hebrew", "latin"] });
@@ -25,6 +25,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 // Applies the saved theme before first paint to avoid a flash of the wrong theme.
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
 
+const adminLink = (
+  <Suspense fallback={null}>
+    <AdminLink />
+  </Suspense>
+);
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
@@ -36,11 +42,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           דלג לתוכן
         </a>
         <div className="flex min-h-screen">
-          <Sidebar />
+          <AppOnly>
+            <Sidebar admin={adminLink} />
+          </AppOnly>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg/85 px-3 backdrop-blur sm:px-5">
-              <MobileNav />
-              <SearchBar />
+              <AppOnly>
+                <MobileNav admin={adminLink} />
+                <SearchBar />
+              </AppOnly>
               <div className="ms-auto flex items-center gap-2">
                 <MarketStatusBadge />
                 <Suspense fallback={null}>
@@ -58,7 +68,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
         <Suspense fallback={null}>
-          <AssistantLauncher />
+          <AppOnly>
+            <AssistantLauncher />
+          </AppOnly>
         </Suspense>
       </body>
     </html>

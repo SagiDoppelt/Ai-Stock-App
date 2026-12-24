@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { getDb } from "@/lib/db/client";
 import * as repo from "@/lib/db/repo";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import type { ReportContent } from "@/lib/reports/generator";
 import { GenerateReportButtons } from "@/components/portfolio/generate-report";
 import { SafeMarkdown } from "@/components/stock/actions";
@@ -34,7 +33,7 @@ export default function ReportsPage(props: PageProps<"/reports">) {
 }
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = await searchParams;
   const status = marketStatus(new Date());
   let reports, user;

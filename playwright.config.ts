@@ -11,6 +11,29 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const MOCK_AI_PORT = PORT + 1;
 
+const ACCESS_PORT = PORT + 2;
+
+const appEnv = (port: number, dir: string) => ({
+  DATA_MODE: "demo",
+  // The AI is a local mock, so tests never make paid calls even when .env.local has a real key.
+  ANTHROPIC_API_KEY: "e2e-mock-key",
+  ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_AI_PORT}`,
+  AI_PROVIDER: "anthropic",
+  ASSISTANT_DAILY_LIMIT: "30",
+  ASSISTANT_GLOBAL_DAILY_LIMIT: "100000",
+  AI_EXPLAIN_GLOBAL_DAILY_LIMIT: "100000",
+  ALLOW_SIGNUP: "true",
+  ALLOWED_EMAILS: "",
+  OWNER_EMAILS: "",
+  ADMIN_USER_IDS: "",
+  // Test-only: production build with an embedded throwaway database and a fixed secret.
+  ALLOW_EMBEDDED_DB: "true",
+  DATABASE_URL: "",
+  BETTER_AUTH_SECRET: "e2e-only-secret-not-for-production-0123456789",
+  PGLITE_DIR: path.join(os.tmpdir(), dir),
+  BETTER_AUTH_URL: `http://localhost:${port}`,
+});
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 60_000,
@@ -35,24 +58,16 @@ export default defineConfig({
       url: `http://localhost:${PORT}/api/health`,
       timeout: 400_000,
       reuseExistingServer: !process.env.CI,
-      env: {
-        DATA_MODE: "demo",
-        // The AI is a local mock, so tests never make paid calls even when .env.local has a real key.
-        ANTHROPIC_API_KEY: "e2e-mock-key",
-        ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_AI_PORT}`,
-        AI_PROVIDER: "anthropic",
-        ASSISTANT_DAILY_LIMIT: "30",
-        ASSISTANT_GLOBAL_DAILY_LIMIT: "100000",
-        AI_EXPLAIN_GLOBAL_DAILY_LIMIT: "100000",
-        // Tests create their own accounts; production closes sign-up by default.
-        ALLOW_SIGNUP: "true",
-        ALLOWED_EMAILS: "",
-        // Test-only: production build with an embedded throwaway database and a fixed secret.
-        ALLOW_EMBEDDED_DB: "true",
-        BETTER_AUTH_SECRET: "e2e-only-secret-not-for-production-0123456789",
-        PGLITE_DIR: path.join(os.tmpdir(), "stockscope-pglite-e2e"),
-        BETTER_AUTH_URL: `http://localhost:${PORT}`,
-      },
+      // Tests create their own accounts and also browse signed out. Approval has its own server below.
+      env: { ...appEnv(PORT, "stockscope-pglite-e2e"), REQUIRE_APPROVAL: "false" },
+    },
+    {
+      // Same build with production's default access rules, and a database that already has an owner.
+      command: `node tests/e2e/seed-access.mjs && npx next start -p ${ACCESS_PORT}`,
+      url: `http://localhost:${ACCESS_PORT}/api/health`,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+      env: { ...appEnv(ACCESS_PORT, "stockscope-pglite-e2e-access"), REQUIRE_APPROVAL: "", OWNER_EMAILS: "owner@example.test", CRON_SECRET: "e2e-cron-secret" },
     },
   ],
 });

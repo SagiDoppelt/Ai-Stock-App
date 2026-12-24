@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import * as prepo from "@/lib/db/personalization-repo";
 import { getProviders } from "@/lib/providers";
@@ -31,7 +30,7 @@ export default function ExplorePage(props: PageProps<"/explore">) {
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = await searchParams;
   const q = one(sp.q)?.trim().slice(0, 40) ?? "";
   const topicId = one(sp.topic);

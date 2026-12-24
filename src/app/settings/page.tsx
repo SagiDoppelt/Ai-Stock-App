@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { getPreferences } from "@/lib/db/repo";
 import { configStatus } from "@/lib/config/env";
@@ -23,7 +22,7 @@ export default function SettingsPage() {
 }
 
 async function Content() {
-  await connection();
+  await requirePageAccess();
   const cfg = configStatus();
   const budget = cfg.dataMode === "live" ? await budgetStatus().catch(() => null) : null;
   const integrations = (

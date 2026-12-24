@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getInterestsView } from "@/lib/services/personalization-service";
 import { TOPICS, topicLabel } from "@/lib/personalization/topics";
 import { TopicPicker, TopicSuggestionList } from "@/components/feed/topic-actions";
@@ -23,7 +22,7 @@ export default function InterestsPage() {
 }
 
 async function Content() {
-  await connection();
+  await requirePageAccess();
   let user;
   try {
     user = await getSessionUser();

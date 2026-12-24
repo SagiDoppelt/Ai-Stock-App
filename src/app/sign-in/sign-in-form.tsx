@@ -23,7 +23,7 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
-export function SignInForm() {
+export function SignInForm({ needsApproval }: { needsApproval: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -54,6 +54,7 @@ export function SignInForm() {
     <Card>
       <h1 className="text-lg font-semibold">{mode === "signin" ? "התחברות" : "יצירת חשבון"}</h1>
       <p className="mt-1 text-xs text-muted">רשימות המעקב, התיק וההעדפות שלכם פרטיים לחשבון שלכם.</p>
+      {needsApproval && mode === "signup" ? <p className="mt-2 text-xs text-warn">אחרי ההרשמה, בעל האתר צריך לאשר את החשבון לפני שאפשר להיכנס.</p> : null}
       <form onSubmit={onSubmit} className="mt-4 space-y-3">
         {mode === "signup" ? (
           <label className="block text-xs text-muted">

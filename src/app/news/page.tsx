@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
 import { getMarketNews } from "@/lib/services/market-service";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { getPreferences } from "@/lib/db/repo";
 import { NewsCard } from "@/components/stock/cards";
@@ -53,7 +52,7 @@ function relevance(n: NewsItem, interests: string[]) {
 }
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = await searchParams;
   const category = CATEGORIES.includes(sp.category as NewsCategory) ? (sp.category as NewsCategory) : null;
   const sector = SECTORS.includes(sp.sector as (typeof SECTORS)[number]) ? (sp.sector as string) : null;

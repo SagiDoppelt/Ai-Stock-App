@@ -1,8 +1,14 @@
-import { NextResponse, connection, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { requireAccess } from "@/lib/auth";
+import { apiError } from "@/lib/api";
 import { getMarketNews } from "@/lib/services/market-service";
 
 export async function GET(req: NextRequest) {
-  await connection();
+  try {
+    await requireAccess();
+  } catch (e) {
+    return apiError(e);
+  }
   const category = req.nextUrl.searchParams.get("category");
   const sector = req.nextUrl.searchParams.get("sector");
   const news = await getMarketNews();

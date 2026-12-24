@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { requirePageAccess } from "@/lib/auth";
 import { getStockReport, getUniverseReports, normalizeSymbol, reportToScreenerRow } from "@/lib/services/stock-service";
 import { DEFAULT_FILTERS, defaultGrowthBasis, epsGrowthFor, missingDataReasons, revenueGrowthFor, screen, screenerFiltersSchema } from "@/lib/calc/screener";
 import { GrowthSection, KeyMetricsSection, SegmentsSection, StatementsSection } from "@/components/stock/analysis-sections";
@@ -32,7 +32,7 @@ export default function FundamentalsPage(props: PageProps<"/fundamentals">) {
 const pctParam = (v: string | undefined) => (v === undefined ? undefined : v === "" ? null : Number(v) / 100);
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Record<string, string | undefined>;
   const reports = coveredReports(await getUniverseReports()).filter((r) => !r.notFound);
   const rows = reports.map(reportToScreenerRow);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { requirePageAccess } from "@/lib/auth";
 import { chartableUniverse, getStockReport, getUniverseReports, normalizeSymbol } from "@/lib/services/stock-service";
 import { notInPlan, visibleErrors } from "@/lib/services/coverage";
 import { PatternsSection, PriceSection, TechnicalSection, VolumeSection } from "@/components/stock/analysis-sections";
@@ -25,7 +25,7 @@ export default function TechnicalPage(props: PageProps<"/technical">) {
 }
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   const sp = await searchParams;
   const raw = Array.isArray(sp.symbol) ? sp.symbol[0] : sp.symbol;
   const symbol = raw ? normalizeSymbol(raw) : null;

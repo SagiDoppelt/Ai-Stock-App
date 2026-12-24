@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { requirePageAccess } from "@/lib/auth";
 import { getUniverseReports, reportToScreenerRow } from "@/lib/services/stock-service";
 import { coveredReports, visibleErrors } from "@/lib/services/coverage";
 import { getProviders } from "@/lib/providers";
@@ -25,7 +25,7 @@ export default function DiscoverPage() {
 }
 
 async function Content() {
-  await connection();
+  await requirePageAccess();
   const reports = coveredReports(await getUniverseReports());
   const rows: DiscoveryRow[] = reports
     .filter((r) => !r.notFound)

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getPortfolioView } from "@/lib/services/user-service";
 import { getProviders } from "@/lib/providers";
 import { PortfolioManager } from "@/components/portfolio/portfolio-manager";
@@ -25,7 +24,7 @@ export default function PortfolioPage(props: PageProps<"/portfolio">) {
 }
 
 async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection();
+  await requirePageAccess();
   let user;
   try {
     user = await getSessionUser();

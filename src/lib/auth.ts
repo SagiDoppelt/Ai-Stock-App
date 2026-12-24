@@ -8,8 +8,12 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { cache } from "react";
 import { getDb, schema, type Db } from "@/lib/db/client";
-import { ACCESS_ERRORS, maySignUp, mayUseApp } from "@/lib/access";
+import { ACCESS_ERRORS, approvalRequired, approvedOnSignup, isAdmin, signupOpen, type AccessStatus } from "@/lib/access";
+import { getAccessStatus, setAccessStatus } from "@/lib/db/access-repo";
 
 function authSecret(): string {
   const s = process.env.BETTER_AUTH_SECRET;
@@ -40,17 +44,19 @@ export async function createAuth(db: Db) {
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
-        if (ctx.path === "/sign-up/email" && !maySignUp(email)) throw deny("SIGNUP_CLOSED");
-        if (ctx.path === "/sign-in/email" && !mayUseApp(email)) throw deny("EMAIL_NOT_ALLOWED");
+        if (ctx.path === "/sign-up/email" && !signupOpen()) throw deny("SIGNUP_CLOSED");
       }),
     },
-    // Second check, for any other way an account could be created.
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
-            if (!maySignUp(user.email)) throw deny("SIGNUP_CLOSED");
+          // Second check, for any other way an account could be created.
+          before: async () => {
+            if (!signupOpen()) throw deny("SIGNUP_CLOSED");
+          },
+          // Accounts start as "pending" (database default).
+          after: async (user) => {
+            if (approvedOnSignup(user.email)) await setAccessStatus(db, user.id, "approved", null);
           },
         },
       },
@@ -81,13 +87,33 @@ export interface SessionUser {
   name: string;
 }
 
-/** Current signed-in user, or null. Never throws for "not signed in". */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export interface Access {
+  user: SessionUser;
+  status: AccessStatus;
+  admin: boolean;
+  /** May use the app: approved, or approval is not required here. */
+  allowed: boolean;
+}
+
+/** The account behind a request and what it may do. Null when nobody is signed in. */
+export async function accessFor(requestHeaders: Headers): Promise<Access | null> {
   const auth = await getAuth();
-  const s = await auth.api.getSession({ headers: await headers() });
-  // An address removed from ALLOWED_EMAILS loses access at once, even with a valid session.
-  if (!s?.user || !mayUseApp(s.user.email)) return null;
-  return { id: s.user.id, email: s.user.email, name: s.user.name };
+  const s = await auth.api.getSession({ headers: requestHeaders });
+  if (!s?.user) return null;
+  const user = { id: s.user.id, email: s.user.email, name: s.user.name };
+  // Read on every request, so revoking access takes effect at once.
+  const status = await getAccessStatus(await getDb(), user.id);
+  const admin = isAdmin(user, status);
+  return { user, status, admin, allowed: admin || status === "approved" || !approvalRequired() };
+}
+
+/** Once per page render, however many components ask. */
+export const getAccess = cache(async (): Promise<Access | null> => accessFor(await headers()));
+
+/** Current user who may use the app, or null. Never throws for "not signed in". */
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const a = await getAccess();
+  return a?.allowed ? a.user : null;
 }
 
 export class UnauthorizedError extends Error {
@@ -96,8 +122,41 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class ForbiddenError extends Error {
+  constructor(message = "החשבון ממתין לאישור של בעל האתר.") {
+    super(message);
+  }
+}
+
+/** For API routes that act for a user. */
 export async function requireUser(): Promise<SessionUser> {
-  const u = await getSessionUser();
-  if (!u) throw new UnauthorizedError();
-  return u;
+  const a = await getAccess();
+  if (!a) throw new UnauthorizedError();
+  if (!a.allowed) throw new ForbiddenError(a.status === "rejected" ? "אין לחשבון הזה גישה לאתר." : undefined);
+  return a.user;
+}
+
+/** For API routes with general market data: open in development, approved users only in production. */
+export async function requireAccess(): Promise<void> {
+  await connection();
+  if (approvalRequired()) await requireUser();
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const a = await getAccess();
+  if (!a) throw new UnauthorizedError();
+  if (!a.admin) throw new ForbiddenError("הפעולה מותרת רק לבעל האתר.");
+  return a.user;
+}
+
+/**
+ * First line of every component that loads page data. src/proxy.ts already redirects visitors
+ * without access; this keeps the data closed even if a request gets past it.
+ */
+export async function requirePageAccess(): Promise<void> {
+  await connection();
+  if (!approvalRequired()) return;
+  const a = await getAccess();
+  if (!a) redirect("/sign-in");
+  if (!a.allowed) redirect("/access");
 }

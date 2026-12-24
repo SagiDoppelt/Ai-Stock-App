@@ -1,9 +1,8 @@
 import { PriceOnlyList } from "@/components/portfolio/price-only-list";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { getIndices, getMarketNews, getOpportunities, getUpcomingEarnings, sectorMoves } from "@/lib/services/market-service";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getPortfolioView, getWatchlistsWithQuotes } from "@/lib/services/user-service";
 import { getProviders } from "@/lib/providers";
 import { coveredReports } from "@/lib/services/coverage";
@@ -52,12 +51,12 @@ export default function DashboardPage() {
 }
 
 async function DemoNotice() {
-  await connection();
+  await requirePageAccess();
   return getProviders().mode === "demo" ? <DemoBanner /> : null;
 }
 
 async function MarketOverview() {
-  await connection();
+  await requirePageAccess();
   const ix = await getIndices();
   if (ix.error) return <ErrorState title="נתוני המדדים לא זמינים" message={ix.error} />;
   if (!ix.data.length) return null;
@@ -71,7 +70,7 @@ async function MarketOverview() {
 }
 
 async function MarketBrief() {
-  await connection();
+  await requirePageAccess();
   const status = marketStatus(new Date());
   const [ix, news, opp, earnings] = await Promise.all([getIndices(), getMarketNews(), getOpportunities(), getUpcomingEarnings(5)]);
   const sectors = sectorMoves(opp.reports);
@@ -149,7 +148,7 @@ async function MarketBrief() {
 }
 
 async function StocksToResearch() {
-  await connection();
+  await requirePageAccess();
   const { scan, reports } = await getOpportunities();
   const ranked = coveredReports(reports)
     .filter((r) => r.score.overall != null)
@@ -224,7 +223,7 @@ async function StocksToResearch() {
 }
 
 async function BreakingNews() {
-  await connection();
+  await requirePageAccess();
   const news = await getMarketNews();
   return (
     <Card>
@@ -241,7 +240,7 @@ async function BreakingNews() {
 }
 
 async function PortfolioSnapshot() {
-  await connection();
+  await requirePageAccess();
   let user;
   try {
     user = await getSessionUser();
@@ -308,7 +307,7 @@ async function PortfolioSnapshot() {
 }
 
 async function WatchlistWidget() {
-  await connection();
+  await requirePageAccess();
   let user;
   try {
     user = await getSessionUser();

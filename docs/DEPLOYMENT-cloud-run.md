@@ -90,4 +90,4 @@ gcloud artifacts repositories delete cloud-run-source-deploy --location $REGION
 
 עם `--min-instances 0` אין חיוב כשאין תנועה, אבל Artifact Registry ו-Secret Manager מחייבים סכומים קטנים על אחסון. הדרך הבטוחה ביותר היא למחוק את כל הפרויקט ב-GCP. הגדר גם Budget alert ב-**Billing → Budgets & alerts**.
 
-**הרשמה:** בייצור ההרשמה סגורה כברירת מחדל. הגדר את `ALLOWED_EMAILS` (אימיילים מופרדים בפסיק) כמשתנה סביבה של השירות.
+**הרשמה:** בייצור כל חשבון חדש ממתין לאישור של מנהל. איך מגדירים מנהל: [מדריך הצעדים](DEPLOY-STEPS-HE.md), סעיף 6.

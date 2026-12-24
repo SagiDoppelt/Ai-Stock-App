@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requirePageAccess } from "@/lib/auth";
 import { getWatchlistsWithQuotes } from "@/lib/services/user-service";
 import { getProviders } from "@/lib/providers";
 import { WatchlistManager } from "@/components/portfolio/watchlist-manager";
@@ -22,7 +21,7 @@ export default function WatchlistPage() {
 }
 
 async function Content() {
-  await connection();
+  await requirePageAccess();
   let user;
   try {
     user = await getSessionUser();

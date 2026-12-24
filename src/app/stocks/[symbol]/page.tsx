@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import type { Metadata } from "next";
+import { requirePageAccess } from "@/lib/auth";
 import { visibleError } from "@/lib/services/coverage";
 import { getStockReport, normalizeSymbol } from "@/lib/services/stock-service";
 import { getProviders } from "@/lib/providers";
@@ -43,7 +43,7 @@ export default function StockPage(props: PageProps<"/stocks/[symbol]">) {
 }
 
 async function StockContent({ params }: { params: Promise<{ symbol: string }> }) {
-  await connection();
+  await requirePageAccess();
   const raw = (await params).symbol;
   const symbol = normalizeSymbol(raw);
   const mode = getProviders().mode;

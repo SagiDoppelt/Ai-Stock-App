@@ -34,7 +34,7 @@
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | רק לדומיין פרטי. בלעדיו נלקחת כתובת ה-Production של Vercel |
 | `CRON_SECRET` | `openssl rand -hex 32` |
-| `ALLOWED_EMAILS` | האימיילים שמורשים להירשם ולהתחבר. בלי זה (ובלי `ALLOW_SIGNUP=true`) ההרשמה סגורה |
+| `ADMIN_USER_IDS` או `OWNER_EMAILS` | מי מאשר משתמשים חדשים. הסבר ב-[מדריך הצעדים](DEPLOY-STEPS-HE.md) |
 | `FINNHUB_API_KEY`, `FMP_API_KEY` | מהספקים |
 | `SEC_USER_AGENT` | `StockScope your-email@example.com` |
 | `ANTHROPIC_API_KEY` | לא חובה |

@@ -14,6 +14,11 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  // Who may use the app. Not known to Better Auth, so users cannot set these through its API.
+  accessStatus: text("access_status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+  accessDecidedAt: ts("access_decided_at"),
+  /** Admin who decided; null when approved automatically or before approvals existed. */
+  accessDecidedBy: text("access_decided_by"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
